@@ -73,6 +73,13 @@ The binary is an ELF64 AArch64 PIE, roughly 2 MB.
 PORT_COMMIT=$(git rev-parse --short HEAD) sh tools/package_port.sh
 ```
 
+If packaging from inside the Docker mount, pass the hash explicitly (the worktree `.git` file points at
+a Windows path that the container cannot read):
+
+```sh
+docker exec -e PORT_COMMIT="$(git rev-parse --short HEAD)" th06-build sh /work/h700-port/tools/package_port.sh
+```
+
 This copies `th06.aarch64`, the font, the SDL stack libraries and the licence texts into
 `/work/dist/th06/`. The required runtime libraries are:
 
