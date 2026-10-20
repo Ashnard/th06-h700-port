@@ -9,8 +9,8 @@ branch; the upstream portable branch is the base.
   and uses scissor + a full black clear so pillarbox/letterbox bars stay black. `GAME_WINDOW_*_REAL`,
   `VIEWPORT_*` and the resolution-scale macros are gone.
 * Window creation uses `SDL_WINDOW_FULLSCREEN_DESKTOP` instead of a 640×480 mode switch.
-* WAV BGM: `.pos` files are opened as external files, and the mixer writes at the correct interleaved
-  offset.
+* WAV BGM: `.pos` files are opened as external files, the mixer writes at the correct interleaved
+  offset, and tracks without a `.pos` loop the whole file instead of stopping after one play.
 * Audio teardown no longer joins a thread that was never started when audio init fails.
 * `GameErrorContext::Flush` guards `fopen`/message box; SIGTERM/SIGINT perform a clean shutdown so the
   config is written.

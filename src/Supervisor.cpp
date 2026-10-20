@@ -833,14 +833,10 @@ ZunResult Supervisor::PlayAudio(const char *path)
         pathExtension[2] = 'o';
         pathExtension[3] = 's';
         g_SoundPlayer.LoadWav(wavName);
-        if (g_SoundPlayer.LoadPos(wavPos) < ZUN_SUCCESS)
-        {
-            g_SoundPlayer.PlayBGM(false);
-        }
-        else
-        {
-            g_SoundPlayer.PlayBGM(true);
-        }
+        // .pos files are optional: LoadWav already sets loopStart/loopEnd to the whole track.
+        // If a .pos is present, LoadPos narrows those to the proper intro/loop points.
+        g_SoundPlayer.LoadPos(wavPos);
+        g_SoundPlayer.PlayBGM(true);
     }
     else
     {
