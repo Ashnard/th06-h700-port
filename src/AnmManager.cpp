@@ -2089,16 +2089,17 @@ void AnmManager::TakeScreenshot(i32 textureId, i32 left, i32 top, i32 width, i32
 
     this->SetCurrentTexture(this->textures[textureId].handle);
 
-    backBufferPixels =
-        new u8[((u32)(width * WIDTH_RESOLUTION_SCALE + 1)) * ((u32)(height * HEIGHT_RESOLUTION_SCALE + 1)) * 4];
+    const i32 scaledWidth = (i32)(width * g_WidthResolutionScale);
+    const i32 scaledHeight = (i32)(height * g_HeightResolutionScale);
 
-    g_GfxBackend->ReadPixels(left * WIDTH_RESOLUTION_SCALE + VIEWPORT_OFF_X,
-                             GAME_WINDOW_HEIGHT_REAL - ((top + height) * HEIGHT_RESOLUTION_SCALE) - VIEWPORT_OFF_Y,
-                             width * WIDTH_RESOLUTION_SCALE, height * HEIGHT_RESOLUTION_SCALE, backBufferPixels);
+    backBufferPixels = new u8[((u32)(scaledWidth + 1)) * ((u32)(scaledHeight + 1)) * 4];
 
-    unstretchedSurface = SDL_CreateRGBSurfaceWithFormatFrom(backBufferPixels, width * WIDTH_RESOLUTION_SCALE,
-                                                            height * HEIGHT_RESOLUTION_SCALE, 32,
-                                                            width * WIDTH_RESOLUTION_SCALE * 4, SDL_PIXELFORMAT_RGBA32);
+    g_GfxBackend->ReadPixels(left * g_WidthResolutionScale + g_ViewportX,
+                             g_WindowHeight - ((top + height) * g_HeightResolutionScale) - g_ViewportY, scaledWidth,
+                             scaledHeight, backBufferPixels);
+
+    unstretchedSurface = SDL_CreateRGBSurfaceWithFormatFrom(backBufferPixels, scaledWidth, scaledHeight, 32,
+                                                            scaledWidth * 4, SDL_PIXELFORMAT_RGBA32);
     stretchedSurface = SDL_CreateRGBSurfaceWithFormat(0, this->textures[textureId].width,
                                                       this->textures[textureId].height, 32, SDL_PIXELFORMAT_RGBA32);
 
@@ -2113,8 +2114,8 @@ void AnmManager::TakeScreenshot(i32 textureId, i32 left, i32 top, i32 width, i32
 
     stretchSrcRect.x = 0;
     stretchSrcRect.y = 0;
-    stretchSrcRect.h = height * HEIGHT_RESOLUTION_SCALE;
-    stretchSrcRect.w = width * WIDTH_RESOLUTION_SCALE;
+    stretchSrcRect.h = scaledHeight;
+    stretchSrcRect.w = scaledWidth;
 
     stretchDstRect.x = 0;
     stretchDstRect.y = 0;

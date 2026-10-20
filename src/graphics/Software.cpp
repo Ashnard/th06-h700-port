@@ -14,16 +14,16 @@ GfxInterface *Software::Init()
     SDL_Init(SDL_INIT_VIDEO);
 
     u32 flags = 0;
-    i32 height = GAME_WINDOW_HEIGHT_REAL;
-    i32 width = GAME_WINDOW_WIDTH_REAL;
+    i32 height = GAME_WINDOW_HEIGHT;
+    i32 width = GAME_WINDOW_WIDTH;
     i32 x = SDL_WINDOWPOS_UNDEFINED;
     i32 y = SDL_WINDOWPOS_UNDEFINED;
 
     if (g_Supervisor.cfg.windowed == 0)
     {
-        flags |= SDL_WINDOW_FULLSCREEN;
+        flags |= SDL_WINDOW_FULLSCREEN_DESKTOP;
     }
-    Software *self = new Software;
+    Software *self = new Software();
 
     SDL_Window *window = SDL_CreateWindow(TH_WINDOW_TITLE, x, y, width, height, flags);
     self->window = window;
@@ -40,6 +40,9 @@ GfxInterface *Software::Init()
         delete self;
         return NULL;
     }
+
+    // Let SDL letterbox the 640x480 software framebuffer into the window.
+    SDL_RenderSetLogicalSize(renderer, GAME_WINDOW_WIDTH, GAME_WINDOW_HEIGHT);
 
     self->model.Identity();
     self->view.Identity();
@@ -198,6 +201,25 @@ void Software::SetViewport(i32 x, i32 y, i32 width, i32 height)
     viewport[1] = y;
     viewport[2] = width;
     viewport[3] = height;
+}
+
+void Software::GetDrawableSize(i32 *width, i32 *height)
+{
+    // The software framebuffer is always 640x480; SDL_RenderSetLogicalSize does the letterboxing.
+    *width = GAME_WINDOW_WIDTH;
+    *height = GAME_WINDOW_HEIGHT;
+}
+
+void Software::SetScissor(i32 x, i32 y, i32 width, i32 height)
+{
+    (void)x;
+    (void)y;
+    (void)width;
+    (void)height;
+}
+
+void Software::ClearLetterbox()
+{
 }
 
 void Software::GetViewport(u32 *viewport)

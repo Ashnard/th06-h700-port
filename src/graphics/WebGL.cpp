@@ -142,21 +142,21 @@ void WebGL::SetContextFlags()
 
 GfxInterface *WebGL::Create()
 {
-    WebGL *interface = new WebGL;
+    WebGL *interface = new WebGL();
 
     SetContextFlags();
 
     SDL_Init(SDL_INIT_VIDEO);
 
     u32 flags = SDL_WINDOW_OPENGL;
-    i32 height = GAME_WINDOW_HEIGHT_REAL;
-    i32 width = GAME_WINDOW_WIDTH_REAL;
+    i32 height = GAME_WINDOW_HEIGHT;
+    i32 width = GAME_WINDOW_WIDTH;
     i32 x = SDL_WINDOWPOS_UNDEFINED;
     i32 y = SDL_WINDOWPOS_UNDEFINED;
 
     if (g_Supervisor.cfg.windowed == 0)
     {
-        flags |= SDL_WINDOW_FULLSCREEN;
+        flags |= SDL_WINDOW_FULLSCREEN_DESKTOP;
     }
 
     SDL_Window *window = SDL_CreateWindow(TH_WINDOW_TITLE, x, y, width, height, flags);
@@ -421,6 +421,25 @@ void WebGL::SetViewport(i32 x, i32 y, i32 width, i32 height)
     g_glFuncTable.glViewport(x, y, width, height);
 }
 
+void WebGL::GetDrawableSize(i32 *width, i32 *height)
+{
+    SDL_GL_GetDrawableSize(this->window, width, height);
+}
+
+void WebGL::SetScissor(i32 x, i32 y, i32 width, i32 height)
+{
+    g_glFuncTable.glEnable(GL_SCISSOR_TEST);
+    g_glFuncTable.glScissor(x, g_WindowHeight - y - height, width, height);
+}
+
+void WebGL::ClearLetterbox()
+{
+    g_glFuncTable.glDisable(GL_SCISSOR_TEST);
+    g_glFuncTable.glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
+    g_glFuncTable.glClear(GL_COLOR_BUFFER_BIT);
+    g_glFuncTable.glEnable(GL_SCISSOR_TEST);
+}
+
 void WebGL::SetDepthRange(f32 nearPlane, f32 farPlane)
 {
     g_glFuncTable.glDepthRangef(nearPlane, farPlane);
@@ -497,6 +516,11 @@ void WebGL::SetTextureImage(u32 width, u32 height, PixelFormat fmt, PixelDataTyp
 {
     GLenum glFmt;
     GLenum glType;
+
+    const bool powerOfTwo = width != 0 && height != 0 && (width & (width - 1)) == 0 && (height & (height - 1)) == 0;
+    const GLint wrapMode = powerOfTwo ? GL_REPEAT : GL_CLAMP_TO_EDGE;
+    g_glFuncTable.glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, wrapMode);
+    g_glFuncTable.glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, wrapMode);
 
     switch (fmt)
     {

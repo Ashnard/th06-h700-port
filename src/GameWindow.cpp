@@ -21,6 +21,15 @@ GfxInterface *g_GfxBackend;
 i32 g_TickCountToEffectiveFramerate;
 f64 g_LastFrameTime;
 
+i32 g_WindowWidth = GAME_WINDOW_WIDTH;
+i32 g_WindowHeight = GAME_WINDOW_HEIGHT;
+i32 g_ViewportX = 0;
+i32 g_ViewportY = 0;
+i32 g_ViewportWidth = GAME_WINDOW_WIDTH;
+i32 g_ViewportHeight = GAME_WINDOW_HEIGHT;
+f32 g_WidthResolutionScale = 1.0f;
+f32 g_HeightResolutionScale = 1.0f;
+
 #define FRAME_TIME (1000. / 60.)
 
 static const struct
@@ -51,6 +60,7 @@ RenderResult GameWindow::Render()
         {
             if (g_Supervisor.RedrawWholeFrame())
             {
+                g_GfxBackend->ClearLetterbox();
                 viewport.x = 0;
                 viewport.y = 0;
                 viewport.width = GAME_WINDOW_WIDTH;
@@ -182,6 +192,57 @@ void GameWindow::Present()
     return;
 }
 
+void GameWindow::UpdateViewport()
+{
+    i32 width = GAME_WINDOW_WIDTH;
+    i32 height = GAME_WINDOW_HEIGHT;
+
+    if (g_GfxBackend != NULL)
+    {
+        g_GfxBackend->GetDrawableSize(&width, &height);
+    }
+
+    if (width <= 0)
+    {
+        width = GAME_WINDOW_WIDTH;
+    }
+    if (height <= 0)
+    {
+        height = GAME_WINDOW_HEIGHT;
+    }
+
+    g_WindowWidth = width;
+    g_WindowHeight = height;
+
+    const f32 gameAspect = (f32)GAME_WINDOW_WIDTH / (f32)GAME_WINDOW_HEIGHT;
+    const f32 windowAspect = (f32)width / (f32)height;
+
+    if (windowAspect > gameAspect)
+    {
+        // Wider than 4:3: pillarbox.
+        g_ViewportHeight = height;
+        g_ViewportWidth = (i32)(height * gameAspect + 0.5f);
+        g_ViewportX = (width - g_ViewportWidth) / 2;
+        g_ViewportY = 0;
+    }
+    else
+    {
+        // Narrower than 4:3: letterbox.
+        g_ViewportWidth = width;
+        g_ViewportHeight = (i32)(width / gameAspect + 0.5f);
+        g_ViewportX = 0;
+        g_ViewportY = (height - g_ViewportHeight) / 2;
+    }
+
+    g_WidthResolutionScale = (f32)g_ViewportWidth / (f32)GAME_WINDOW_WIDTH;
+    g_HeightResolutionScale = (f32)g_ViewportHeight / (f32)GAME_WINDOW_HEIGHT;
+
+    if (g_GfxBackend != NULL)
+    {
+        g_GfxBackend->SetScissor(g_ViewportX, g_ViewportY, g_ViewportWidth, g_ViewportHeight);
+    }
+}
+
 void GameWindow::CreateGameWindow()
 {
     SDL_Init(SDL_INIT_GAMECONTROLLER);
@@ -195,6 +256,11 @@ void GameWindow::CreateGameWindow()
             break;
         }
         utils::DebugPrint2("Renderer creation for backend %s failed", s_RenderBackends[i].name);
+    }
+
+    if (g_GfxBackend != NULL)
+    {
+        GameWindow::UpdateViewport();
     }
 
     g_GameWindow.lastActiveAppValue = 1;

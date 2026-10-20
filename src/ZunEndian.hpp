@@ -8,6 +8,12 @@
 #include <cstring>
 #include <type_traits>
 
+// SDL_FLOATWORDORDER was added in SDL 2.0.22. All targets this port supports are
+// little-endian, so falling back to the integer byte order is correct there.
+#ifndef SDL_FLOATWORDORDER
+#define SDL_FLOATWORDORDER SDL_BYTEORDER
+#endif
+
 static_assert(SDL_BYTEORDER == SDL_LIL_ENDIAN || SDL_BYTEORDER == SDL_BIG_ENDIAN,
               "System endian must be either big or little!");
 

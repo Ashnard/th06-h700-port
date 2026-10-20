@@ -11,10 +11,9 @@
 
 void ZunViewport::Set() const
 {
-    g_GfxBackend->SetViewport(this->x * WIDTH_RESOLUTION_SCALE + VIEWPORT_OFF_X,
-                              (GAME_WINDOW_HEIGHT_REAL - ((this->y + this->height) * HEIGHT_RESOLUTION_SCALE)) -
-                                  VIEWPORT_OFF_Y,
-                              this->width * WIDTH_RESOLUTION_SCALE, this->height * HEIGHT_RESOLUTION_SCALE);
+    g_GfxBackend->SetViewport(this->x * g_WidthResolutionScale + g_ViewportX,
+                              (g_WindowHeight - ((this->y + this->height) * g_HeightResolutionScale)) - g_ViewportY,
+                              this->width * g_WidthResolutionScale, this->height * g_HeightResolutionScale);
     g_GfxBackend->SetDepthRange(this->minZ, this->maxZ);
 }
 
@@ -26,10 +25,10 @@ void ZunViewport::Get()
     g_GfxBackend->GetViewport(viewPortGet);
     g_GfxBackend->GetDepthRange(depthRangeGet);
 
-    this->x = (viewPortGet[0] - VIEWPORT_OFF_X) / WIDTH_RESOLUTION_SCALE;
-    this->y = (viewPortGet[1] - VIEWPORT_OFF_Y) / HEIGHT_RESOLUTION_SCALE;
-    this->width = viewPortGet[2] / WIDTH_RESOLUTION_SCALE;
-    this->height = viewPortGet[3] / HEIGHT_RESOLUTION_SCALE;
+    this->x = (viewPortGet[0] - g_ViewportX) / g_WidthResolutionScale;
+    this->y = (viewPortGet[1] - g_ViewportY) / g_HeightResolutionScale;
+    this->width = viewPortGet[2] / g_WidthResolutionScale;
+    this->height = viewPortGet[3] / g_HeightResolutionScale;
     this->minZ = depthRangeGet[0];
     this->maxZ = depthRangeGet[1];
 

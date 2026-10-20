@@ -1,5 +1,6 @@
 #include <SDL2/SDL.h>
 #include <SDL2/SDL_mouse.h>
+#include <csignal>
 #include <cstdio>
 
 #include "AnmManager.hpp"
@@ -14,10 +15,20 @@
 #include "i18n.hpp"
 #include "utils.hpp"
 
+static volatile std::sig_atomic_t g_QuitRequested = 0;
+
+static void HandleQuitSignal(int)
+{
+    g_QuitRequested = 1;
+}
+
 int main(int argc, char *argv[])
 {
     (void)argc;
     (void)argv;
+
+    std::signal(SIGINT, HandleQuitSignal);
+    std::signal(SIGTERM, HandleQuitSignal);
 
     i32 renderResult = 0;
     //    MSG msg;
@@ -79,6 +90,11 @@ restart:
 
     while (true)
     {
+        if (g_QuitRequested)
+        {
+            break;
+        }
+
         SDL_Event e;
 
         while (SDL_PollEvent(&e))

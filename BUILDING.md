@@ -1,0 +1,109 @@
+# Building the H700 aarch64 port
+
+This describes the exact build used for `th06.aarch64`. The source changes are in the `h700-port`
+branch; the upstream portable branch is the base.
+
+## What changed from upstream
+
+* Runtime output geometry: the backend queries the real drawable, letterboxes the 640×480 game to 4:3,
+  and uses scissor + a full black clear so pillarbox/letterbox bars stay black. `GAME_WINDOW_*_REAL`,
+  `VIEWPORT_*` and the resolution-scale macros are gone.
+* Window creation uses `SDL_WINDOW_FULLSCREEN_DESKTOP` instead of a 640×480 mode switch.
+* WAV BGM: `.pos` files are opened as external files, and the mixer writes at the correct interleaved
+  offset.
+* Audio teardown no longer joins a thread that was never started when audio init fails.
+* `GameErrorContext::Flush` guards `fopen`/message box; SIGTERM/SIGINT perform a clean shutdown so the
+  config is written.
+* NPOT textures use `GL_CLAMP_TO_EDGE` on GL/GLES2.
+* Backends value-initialise their objects so failed window/renderer creation cannot delete garbage.
+* SDL 2.0.20 compatibility for `SDL_FLOATWORDORDER` (added in 2.0.22).
+
+## Prerequisites
+
+An aarch64 Ubuntu 20.04/22.04 environment (native, chroot, or `docker run --platform linux/arm64`)
+with:
+
+```sh
+apt-get install -y build-essential python3 pkg-config \
+  libasound2-dev libpulse-dev libudev-dev libdrm-dev libgbm-dev \
+  libegl1-mesa-dev libgles2-mesa-dev libwayland-dev libxkbcommon-dev \
+  libdecor-0-dev libfreetype-dev libpng-dev libjpeg-dev zlib1g-dev \
+  libbrotli-dev libbz2-dev
+```
+
+## 1. Build the SDL stack
+
+The package uses a clean SDL2 stack with no X11 dependency:
+
+```sh
+JOBS=4 sh tools/build_sdl_stack.sh
+```
+
+This downloads/builds:
+
+* SDL2 2.30.9 — KMSDRM + Wayland, OpenGL/GLES, ALSA + PulseAudio, no X11
+* SDL2_image 2.8.2 — PNG/JPG only (stb)
+* SDL2_ttf 2.22.0 — no HarfBuzz, system FreeType
+
+It installs to `/opt/sdl2`. The resulting libraries have no hard X11/HarfBuzz/TIFF/WebP dependencies.
+
+## 2. Font
+
+```sh
+python3 tools/fetch_font.py
+```
+
+Downloads Noto Sans JP Regular (SIL OFL 1.1) as `NotoSansJP-Regular.ttf` and the OFL licence.
+The file is an OTF container under the `.ttf` name the engine expects; FreeType detects it by header.
+`msgothic.ttc` remains optional and takes priority when present.
+
+## 3. Build the game
+
+```sh
+make -f Makefile.aarch64 clean
+make -f Makefile.aarch64 SDL2_PREFIX=/opt/sdl2 -j"$(nproc)"
+strip th06
+```
+
+The binary is an ELF64 AArch64 PIE, roughly 2 MB.
+
+## 4. Assemble the package
+
+```sh
+sh tools/package_port.sh
+```
+
+This copies `th06.aarch64`, the font, the SDL stack libraries and the licence texts into
+`/work/dist/th06/`. The required runtime libraries are:
+
+```
+libSDL2-2.0.so.0
+libSDL2_image-2.0.so.0
+libSDL2_ttf-2.0.so.0
+libfreetype.so.6
+libpng16.so.16
+libz.so.1
+libbrotlidec.so.1
+libbrotlicommon.so.1
+```
+
+## 5. Smoke test
+
+Without game data, the game should reach config/video/audio/font init and then fail gracefully on the
+missing DAT files:
+
+```sh
+cd /work/h700-port
+SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy ./th06; echo $?
+cat log.txt
+```
+
+Expected: a 56-byte `東方紅魔郷.cfg`, a `log.txt` ending with missing `data/wav/...` / `data/text.anm`
+errors, and no crash.
+
+## 6. Hardware test
+
+Copy the package to `/roms/ports/th06/`, add the six DATs and (optionally) `bgm/*.wav`/`*.pos`, then
+test on RG35XX H (640×480), RG34XX (720×480) and RG CubeXX (720×720) under muOS and Knulli. Check
+letterboxing, text, 60 fps in stage 6, audio, D-pad/face buttons, Start pause, hotkey exit and save
+persistence.

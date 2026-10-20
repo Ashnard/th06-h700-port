@@ -128,6 +128,9 @@ struct GfxInterface
     virtual void GetViewport(u32 *viewport) = 0;
     virtual void GetDepthRange(f32 *depthRange) = 0;
     virtual void SetViewport(i32 x, i32 y, i32 width, i32 height) = 0;
+    virtual void GetDrawableSize(i32 *width, i32 *height) = 0;
+    virtual void SetScissor(i32 x, i32 y, i32 width, i32 height) = 0;
+    virtual void ClearLetterbox() = 0;
     virtual void SetDepthRange(f32 nearPlane, f32 farPlane) = 0;
 
     virtual void Enable(Capabilities cap) = 0;

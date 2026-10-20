@@ -1,6 +1,6 @@
 #include "GameErrorContext.hpp"
 #include "FileSystem.hpp"
-#include <SDL2/SDL_messagebox.h>
+#include <SDL2/SDL.h>
 #include <cstdarg>
 #include <cstdio>
 #include <cstring>
@@ -65,14 +65,16 @@ void GameErrorContext::Flush()
     {
         g_GameErrorContext.Log(TH_ERR_LOGGER_END);
 
-        if (m_ShowMessageBox)
+        if (m_ShowMessageBox && SDL_WasInit(SDL_INIT_VIDEO) != 0)
         {
             SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "log", m_Buffer, NULL);
         }
 
         logFile = FileSystem::FopenUTF8("./log.txt", "w");
-
-        std::fprintf(logFile, "%s", m_Buffer);
-        std::fclose(logFile);
+        if (logFile != NULL)
+        {
+            std::fprintf(logFile, "%s", m_Buffer);
+            std::fclose(logFile);
+        }
     }
 }

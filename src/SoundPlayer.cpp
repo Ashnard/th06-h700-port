@@ -87,7 +87,10 @@ fail:
 ZunResult SoundPlayer::Release(void)
 {
     this->terminateFlag = true;
-    this->backgroundMusicThreadHandle.join();
+    if (this->backgroundMusicThreadHandle.joinable())
+    {
+        this->backgroundMusicThreadHandle.join();
+    }
     this->terminateFlag = false;
 
     StopBGM();
@@ -280,7 +283,7 @@ ZunResult SoundPlayer::LoadPos(const char *path)
         return ZUN_ERROR;
     }
 
-    fileData = FileSystem::OpenPath(path, 0);
+    fileData = FileSystem::OpenPath(path, 1);
 
     if (fileData == NULL)
     {
@@ -550,9 +553,9 @@ void SoundPlayer::MixAudio(u32 samples)
 
             for (u32 j = 0; j < samplesToMix; j++)
             {
-                mixBuffer[samplesMixed + j * 2] +=
+                mixBuffer[(samplesMixed + j) * 2] +=
                     ((i16)SDL_ReadLE16(this->backgroundMusic.srcWav.fileStream)) * fadeoutMult;
-                mixBuffer[samplesMixed + j * 2 + 1] +=
+                mixBuffer[(samplesMixed + j) * 2 + 1] +=
                     ((i16)SDL_ReadLE16(this->backgroundMusic.srcWav.fileStream)) * fadeoutMult;
             }
 
