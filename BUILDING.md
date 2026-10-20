@@ -70,7 +70,7 @@ The binary is an ELF64 AArch64 PIE, roughly 2 MB.
 ## 4. Assemble the package
 
 ```sh
-sh tools/package_port.sh
+PORT_COMMIT=$(git rev-parse --short HEAD) sh tools/package_port.sh
 ```
 
 This copies `th06.aarch64`, the font, the SDL stack libraries and the licence texts into
@@ -87,7 +87,27 @@ libbrotlidec.so.1
 libbrotlicommon.so.1
 ```
 
-## 5. Smoke test
+## 4b. Source tarball (GPL)
+
+The package ships a GPLv3 binary. Keep the corresponding source available, for example:
+
+```sh
+git archive --format=tar.gz -o /work/dist/th06-source.tar.gz HEAD
+```
+
+The tarball does not include the Noto font (it is fetched by `fetch_font.py`) or any game data.
+
+## 5. Unit checks
+
+```sh
+g++ -std=gnu++20 -Isrc tools/test_viewport.cpp -o /tmp/test_viewport && /tmp/test_viewport
+sh tools/test_font.sh
+```
+
+The viewport test covers 640×480, 720×480, 720×720, 1280×720, 1024×600 and portrait sizes. The
+font test renders Japanese text through SDL2_ttf.
+
+## 6. Smoke test
 
 Without game data, the game should reach config/video/audio/font init and then fail gracefully on the
 missing DAT files:
@@ -101,7 +121,7 @@ cat log.txt
 Expected: a 56-byte `東方紅魔郷.cfg`, a `log.txt` ending with missing `data/wav/...` / `data/text.anm`
 errors, and no crash.
 
-## 6. Hardware test
+## 7. Hardware test
 
 Copy the package to `/roms/ports/th06/`, add the six DATs and (optionally) `bgm/*.wav`/`*.pos`, then
 test on RG35XX H (640×480), RG34XX (720×480) and RG CubeXX (720×720) under muOS and Knulli. Check

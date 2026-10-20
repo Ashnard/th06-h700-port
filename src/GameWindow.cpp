@@ -5,6 +5,7 @@
 #include "SoundPlayer.hpp"
 #include "Stage.hpp"
 #include "Supervisor.hpp"
+#include "Viewport.hpp"
 #include "ZunMath.hpp"
 #include "graphics/FixedFunctionGL.hpp"
 #include "graphics/Software.hpp"
@@ -202,40 +203,16 @@ void GameWindow::UpdateViewport()
         g_GfxBackend->GetDrawableSize(&width, &height);
     }
 
-    if (width <= 0)
-    {
-        width = GAME_WINDOW_WIDTH;
-    }
-    if (height <= 0)
-    {
-        height = GAME_WINDOW_HEIGHT;
-    }
+    const ViewportGeometry geometry = CalculateGameViewport(width, height, GAME_WINDOW_WIDTH, GAME_WINDOW_HEIGHT);
 
-    g_WindowWidth = width;
-    g_WindowHeight = height;
-
-    const f32 gameAspect = (f32)GAME_WINDOW_WIDTH / (f32)GAME_WINDOW_HEIGHT;
-    const f32 windowAspect = (f32)width / (f32)height;
-
-    if (windowAspect > gameAspect)
-    {
-        // Wider than 4:3: pillarbox.
-        g_ViewportHeight = height;
-        g_ViewportWidth = (i32)(height * gameAspect + 0.5f);
-        g_ViewportX = (width - g_ViewportWidth) / 2;
-        g_ViewportY = 0;
-    }
-    else
-    {
-        // Narrower than 4:3: letterbox.
-        g_ViewportWidth = width;
-        g_ViewportHeight = (i32)(width / gameAspect + 0.5f);
-        g_ViewportX = 0;
-        g_ViewportY = (height - g_ViewportHeight) / 2;
-    }
-
-    g_WidthResolutionScale = (f32)g_ViewportWidth / (f32)GAME_WINDOW_WIDTH;
-    g_HeightResolutionScale = (f32)g_ViewportHeight / (f32)GAME_WINDOW_HEIGHT;
+    g_WindowWidth = geometry.windowWidth;
+    g_WindowHeight = geometry.windowHeight;
+    g_ViewportX = geometry.x;
+    g_ViewportY = geometry.y;
+    g_ViewportWidth = geometry.width;
+    g_ViewportHeight = geometry.height;
+    g_WidthResolutionScale = geometry.scaleX;
+    g_HeightResolutionScale = geometry.scaleY;
 
     if (g_GfxBackend != NULL)
     {

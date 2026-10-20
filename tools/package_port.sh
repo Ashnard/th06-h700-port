@@ -50,7 +50,7 @@ for pair in \
     [ -f "$src" ] && install -m 644 "$src" "$LIC/$dst"
 done
 
-commit=$(git -C "$SRC" rev-parse --short HEAD 2>/dev/null || echo unknown)
+commit=${PORT_COMMIT:-$(git -C "$SRC" rev-parse --short HEAD 2>/dev/null || echo unknown)}
 cat > "$LIC/SOURCE.txt" <<EOF
 th06 portable branch: https://github.com/GensokyoClub/th06/tree/portable
 Base commit: 9719f2f9c45b42de81e892289096135dc153699a
