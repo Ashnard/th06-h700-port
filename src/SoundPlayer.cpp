@@ -283,7 +283,14 @@ ZunResult SoundPlayer::LoadPos(const char *path)
         return ZUN_ERROR;
     }
 
-    fileData = FileSystem::OpenPath(path, 1);
+    // The original game stores the 17 th06_XX.pos loop tables inside 紅魔郷MD.DAT.
+    // Look there first (the PBG3 archive path), then allow an external .pos file as
+    // an override for modded/extracted data.
+    fileData = FileSystem::OpenPath(path, 0);
+    if (fileData == NULL)
+    {
+        fileData = FileSystem::OpenPath(path, 1);
+    }
 
     if (fileData == NULL)
     {
