@@ -1,4 +1,5 @@
 #include <SDL2/SDL.h>
+#include <SDL2/SDL_gamecontroller.h>
 #include <SDL2/SDL_mouse.h>
 #include <csignal>
 #include <cstdio>
@@ -20,6 +21,36 @@ static volatile std::sig_atomic_t g_QuitRequested = 0;
 static void HandleQuitSignal(int)
 {
     g_QuitRequested = 1;
+}
+
+// PortMaster-style exit combo. `guide`/`start` (Menu+Start) are mapped to F12+Esc by
+// th06.ini and `back`/`start` (Select+Start) to Home+Esc; the controller check covers
+// the case where gptokeyb2 is not running and the game reads the controller natively.
+// BACK+START is kept as a fallback for devices whose Menu button is reported as Back.
+static bool IsExitHotkeyPressed()
+{
+    const Uint8 *keyboardState = SDL_GetKeyboardState(NULL);
+    if (keyboardState != NULL && keyboardState[SDL_SCANCODE_ESCAPE] &&
+        (keyboardState[SDL_SCANCODE_F12] || keyboardState[SDL_SCANCODE_HOME]))
+    {
+        return true;
+    }
+
+    if (g_Supervisor.gameController != NULL)
+    {
+        if (SDL_GameControllerGetButton(g_Supervisor.gameController, SDL_CONTROLLER_BUTTON_GUIDE) &&
+            SDL_GameControllerGetButton(g_Supervisor.gameController, SDL_CONTROLLER_BUTTON_START))
+        {
+            return true;
+        }
+        if (SDL_GameControllerGetButton(g_Supervisor.gameController, SDL_CONTROLLER_BUTTON_BACK) &&
+            SDL_GameControllerGetButton(g_Supervisor.gameController, SDL_CONTROLLER_BUTTON_START))
+        {
+            return true;
+        }
+    }
+
+    return false;
 }
 
 int main(int argc, char *argv[])
@@ -90,7 +121,7 @@ restart:
 
     while (true)
     {
-        if (g_QuitRequested)
+        if (g_QuitRequested || IsExitHotkeyPressed())
         {
             break;
         }

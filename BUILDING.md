@@ -145,6 +145,17 @@ cat log.txt
 Expected: a 56-byte `東方紅魔郷.cfg`, a `log.txt` ending with missing `data/wav/...` / `data/text.anm`
 errors, and no crash.
 
+## 6b. Exit hotkey / clean shutdown
+
+Menu+Start is the PortMaster-style exit combo. It is handled by the game, not by gptokeyb2's
+force-kill path:
+
+* `th06.ini` maps `guide` to F12, `start` to Esc and `back` to Home.
+* The main loop exits when F12+Esc (Menu+Start) or Home+Esc (Back/Select+Start) is held.
+* The launch script starts gptokeyb2 with `HOTKEY=l3`, moving gptokeyb2's own hotkey away from Back
+  so it cannot `pkill -9` the game mid-write.
+* Breaking the loop saves `東方紅魔郷.cfg` and returns through `pm_finish`.
+
 ## 7. Hardware test
 
 Copy the package to `/roms/ports/th06/`, add the six DATs and (optionally) `bgm/*.wav`/`*.pos`, then
