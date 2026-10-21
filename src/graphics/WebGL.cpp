@@ -2,6 +2,7 @@
 #include "GameWindow.hpp"
 #include "Supervisor.hpp"
 #include "utils.hpp"
+#include <cstdio>
 #include <cstring>
 #include <new>
 #include <unordered_set>
@@ -163,6 +164,7 @@ GfxInterface *WebGL::Create()
     interface->window = window;
     if (window == NULL)
     {
+        std::fprintf(stderr, "WebGL: SDL_CreateWindow failed: %s\n", SDL_GetError());
         delete interface;
         return NULL;
     }
@@ -171,12 +173,14 @@ GfxInterface *WebGL::Create()
     interface->glContext = glContext;
     if (glContext == NULL)
     {
+        std::fprintf(stderr, "WebGL: SDL_GL_CreateContext failed: %s\n", SDL_GetError());
         delete interface;
         return NULL;
     }
 
     if (SDL_GL_MakeCurrent(window, glContext) != 0)
     {
+        std::fprintf(stderr, "WebGL: SDL_GL_MakeCurrent failed: %s\n", SDL_GetError());
         delete interface;
         return NULL;
     }
@@ -192,11 +196,14 @@ GfxInterface *WebGL::Create()
 
     utils::DebugPrint("Got a %s context (GL_VERSION: %s)\n", interface->glesContext ? "GL ES" : "desktop GL",
                       glVersion != NULL ? glVersion : "unknown");
+    std::fprintf(stderr, "WebGL: %s context, GL_VERSION: %s\n", interface->glesContext ? "GL ES" : "desktop GL",
+                 glVersion != NULL ? glVersion : "unknown");
 
     g_glFuncTable.ResolveFunctions(interface->glesContext);
 
     if (!interface->Init())
     {
+        std::fprintf(stderr, "WebGL: Init failed: %s\n", SDL_GetError());
         delete interface;
         return NULL;
     }

@@ -15,6 +15,7 @@
 
 #include <SDL2/SDL.h>
 #include <SDL2/SDL_timer.h>
+#include <cstdio>
 #include <cstring>
 
 GameWindow g_GameWindow;
@@ -222,22 +223,48 @@ void GameWindow::UpdateViewport()
 
 void GameWindow::CreateGameWindow()
 {
+    SDL_version compiledVersion;
+    SDL_version linkedVersion;
+    SDL_VERSION(&compiledVersion);
+    SDL_GetVersion(&linkedVersion);
+    std::fprintf(stderr, "SDL: compiled %u.%u.%u, runtime %u.%u.%u\n", compiledVersion.major, compiledVersion.minor,
+                 compiledVersion.patch, linkedVersion.major, linkedVersion.minor, linkedVersion.patch);
+
     SDL_Init(SDL_INIT_GAMECONTROLLER);
+    if (SDL_Init(SDL_INIT_VIDEO) != 0)
+    {
+        std::fprintf(stderr, "SDL_Init(VIDEO) failed: %s\n", SDL_GetError());
+    }
+    else
+    {
+        std::fprintf(stderr, "SDL video driver: %s\n", SDL_GetCurrentVideoDriver());
+    }
+    for (int i = 0; i < SDL_GetNumVideoDrivers(); i++)
+    {
+        std::fprintf(stderr, "SDL video driver[%d]: %s\n", i, SDL_GetVideoDriver(i));
+    }
 
     for (u32 i = 0; i < ARRAY_SIZE(s_RenderBackends); i++)
     {
+        SDL_ClearError();
         g_GfxBackend = s_RenderBackends[i].TryInit();
         if (g_GfxBackend)
         {
+            std::fprintf(stderr, "Renderer backend %s selected\n", s_RenderBackends[i].name);
             utils::DebugPrint2("Using renderer backend %s", s_RenderBackends[i].name);
             break;
         }
+        std::fprintf(stderr, "Renderer backend %s failed: %s\n", s_RenderBackends[i].name, SDL_GetError());
         utils::DebugPrint2("Renderer creation for backend %s failed", s_RenderBackends[i].name);
     }
 
     if (g_GfxBackend != NULL)
     {
         GameWindow::UpdateViewport();
+    }
+    else
+    {
+        std::fprintf(stderr, "All renderer backends failed\n");
     }
 
     g_GameWindow.lastActiveAppValue = 1;

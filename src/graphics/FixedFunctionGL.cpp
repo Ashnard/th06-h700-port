@@ -3,6 +3,7 @@
 #include "Supervisor.hpp"
 #include "i18n.hpp"
 #include <SDL2/SDL.h>
+#include <cstdio>
 
 void FixedFunctionGL::SetContextFlags()
 {
@@ -33,6 +34,7 @@ GfxInterface *FixedFunctionGL::Init()
     self->window = window;
     if (window == NULL)
     {
+        std::fprintf(stderr, "FixedFunctionGL: SDL_CreateWindow failed: %s\n", SDL_GetError());
         delete self;
         return NULL;
     }
@@ -41,6 +43,7 @@ GfxInterface *FixedFunctionGL::Init()
     self->glContext = glContext;
     if (glContext == NULL)
     {
+        std::fprintf(stderr, "FixedFunctionGL: SDL_GL_CreateContext failed: %s\n", SDL_GetError());
         delete self;
         return NULL;
     }

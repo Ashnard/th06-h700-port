@@ -6,6 +6,7 @@
 #include <SDL2/SDL.h>
 #include <algorithm>
 #include <cmath>
+#include <cstdio>
 
 constexpr u8 alphaThreshold = 10;
 
@@ -29,6 +30,7 @@ GfxInterface *Software::Init()
     self->window = window;
     if (window == NULL)
     {
+        std::fprintf(stderr, "Software: SDL_CreateWindow failed: %s\n", SDL_GetError());
         delete self;
         return NULL;
     }
@@ -37,6 +39,7 @@ GfxInterface *Software::Init()
     self->renderer = renderer;
     if (renderer == NULL)
     {
+        std::fprintf(stderr, "Software: SDL_CreateRenderer failed: %s\n", SDL_GetError());
         delete self;
         return NULL;
     }

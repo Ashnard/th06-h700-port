@@ -31,6 +31,23 @@ apt-get install -y build-essential python3 pkg-config \
   libbrotli-dev libbz2-dev
 ```
 
+## NextUI / BaseOS note
+
+NextUI (BaseOS) does **not** use PortMaster's SDL2 stack. It ships its own patched **SDL2 2.28.5**
+with a custom `mali` video driver, and its launcher puts the port's own libs first. The bundled
+SDL2 in this package is built for KMSDRM/Wayland (PortMaster on muOS/Knulli) and cannot create a
+window under NextUI.
+
+For NextUI, remove the bundled SDL2 from the port:
+
+```sh
+rm th06/libs.aarch64/libSDL2-2.0.so.0
+```
+
+Leave `libSDL2_image`, `libSDL2_ttf`, FreeType etc. in place; they are ABI-compatible with NextUI's
+SDL2 2.28.5. The diagnostic build prints the runtime SDL version and video driver to `launch.log`, so
+you can confirm `runtime 2.28.5` and `SDL video driver: mali`.
+
 ## 1. Build the SDL stack
 
 The package uses a clean SDL2 stack with no X11 dependency:
