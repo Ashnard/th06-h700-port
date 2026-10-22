@@ -12,8 +12,8 @@ branch; the upstream portable branch is the base.
 * WAV BGM: `LoadPos` reads the `th06_XX.pos` loop tables from `紅魔郷MD.DAT` first (the original
   location), with an external `bgm/th06_XX.pos` fallback second. The mixer writes at the correct
   interleaved offset; only if no loop table can be found does the whole file loop.
-* Audio: the device uses a 4096-sample buffer; the producer thread keeps a 4096-frame queue and
-  never drops samples when the device runs behind. BGM is mixed at 2x gain and the final mix is
+* Audio: the device uses a 4096-sample buffer; the producer thread prefills and keeps an 8192-frame queue and
+  never drops samples when the device runs behind. BGM is read as true stereo and mixed at 2x gain and the final mix is
   clamped, so the music is audible without wrapping the i16 samples.
 * Audio teardown no longer joins a thread that was never started when audio init fails.
 * `GameErrorContext::Flush` guards `fopen`/message box; SIGTERM/SIGINT perform a clean shutdown so the

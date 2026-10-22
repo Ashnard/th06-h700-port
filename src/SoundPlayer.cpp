@@ -561,10 +561,12 @@ void SoundPlayer::MixAudio(u32 samples)
 
             for (u32 j = 0; j < samplesToMix; j++)
             {
-                const i32 sample = (i32)(((f32)(i16)SDL_ReadLE16(this->backgroundMusic.srcWav.fileStream)) *
-                                         fadeoutMult * 2.0f);
-                mixBuffer[(samplesMixed + j) * 2] += sample;
-                mixBuffer[(samplesMixed + j) * 2 + 1] += sample;
+                const f32 left = ((f32)(i16)SDL_ReadLE16(this->backgroundMusic.srcWav.fileStream)) *
+                                 fadeoutMult * 2.0f;
+                const f32 right = ((f32)(i16)SDL_ReadLE16(this->backgroundMusic.srcWav.fileStream)) *
+                                  fadeoutMult * 2.0f;
+                mixBuffer[(samplesMixed + j) * 2] += (i32)left;
+                mixBuffer[(samplesMixed + j) * 2 + 1] += (i32)right;
             }
 
             this->backgroundMusic.pos += samplesToMix;
@@ -629,11 +631,20 @@ void SoundPlayer::MixAudio(u32 samples)
 //   in a thread keeps sound running continuously, even if the main thread runs into lag
 void SoundPlayer::BackgroundMusicPlayerThread()
 {
-    SDL_PauseAudioDevice(this->audioDev, 0);
-
     constexpr u32 bytesPerFrame = BACKGROUND_MUSIC_WAV_NUM_CHANNELS * sizeof(i16);
-    constexpr u32 targetQueuedFrames = 4096; // ~93 ms of stereo audio
-    constexpr u32 maxMixFrames = 1024;
+    constexpr u32 targetQueuedFrames = 8192; // ~186 ms of stereo audio
+    constexpr u32 maxMixFrames = 2048;
+
+    // Prefill before starting the device so the first callback does not underrun.
+    while (!this->terminateFlag &&
+           SDL_GetQueuedAudioSize(this->audioDev) / bytesPerFrame < targetQueuedFrames)
+    {
+        const u32 queuedFrames = SDL_GetQueuedAudioSize(this->audioDev) / bytesPerFrame;
+        const u32 framesToMix = std::min(targetQueuedFrames - queuedFrames, maxMixFrames);
+        this->MixAudio(framesToMix * BACKGROUND_MUSIC_WAV_NUM_CHANNELS);
+    }
+
+    SDL_PauseAudioDevice(this->audioDev, 0);
 
     while (!this->terminateFlag)
     {
@@ -643,8 +654,7 @@ void SoundPlayer::BackgroundMusicPlayerThread()
         {
             // Top the queue up, but never discard audio just because the device is
             // running behind: dropping samples is what caused the audible music gaps.
-            const u32 framesToMix =
-                std::min(targetQueuedFrames - queuedFrames, maxMixFrames);
+            const u32 framesToMix = std::min(targetQueuedFrames - queuedFrames, maxMixFrames);
             this->MixAudio(framesToMix * BACKGROUND_MUSIC_WAV_NUM_CHANNELS);
         }
 
