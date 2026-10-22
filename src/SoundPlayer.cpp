@@ -64,7 +64,7 @@ ZunResult SoundPlayer::InitializeDSound()
     desiredAudio.freq = 44100;
     desiredAudio.format = AUDIO_S16SYS;
     desiredAudio.channels = 2;
-    desiredAudio.samples = 4096;
+    desiredAudio.samples = 1024;
     desiredAudio.padding = 0;
     desiredAudio.callback = NULL;
 
@@ -632,8 +632,10 @@ void SoundPlayer::MixAudio(u32 samples)
 void SoundPlayer::BackgroundMusicPlayerThread()
 {
     constexpr u32 bytesPerFrame = BACKGROUND_MUSIC_WAV_NUM_CHANNELS * sizeof(i16);
-    constexpr u32 targetQueuedFrames = 8192; // ~186 ms of stereo audio
-    constexpr u32 maxMixFrames = 2048;
+    // 2048 frames is ~46 ms in the queue plus the 1024-frame (~23 ms) device
+    // buffer: about 70 ms total, low enough for responsive sound effects.
+    constexpr u32 targetQueuedFrames = 2048;
+    constexpr u32 maxMixFrames = 512;
 
     // Prefill before starting the device so the first callback does not underrun.
     while (!this->terminateFlag &&
@@ -658,6 +660,6 @@ void SoundPlayer::BackgroundMusicPlayerThread()
             this->MixAudio(framesToMix * BACKGROUND_MUSIC_WAV_NUM_CHANNELS);
         }
 
-        SDL_Delay(2);
+        SDL_Delay(1);
     }
 }
