@@ -7,6 +7,7 @@
 
 #include <SDL2/SDL.h>
 #include <SDL2/SDL_timer.h>
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstring>
@@ -63,7 +64,7 @@ ZunResult SoundPlayer::InitializeDSound()
     desiredAudio.freq = 44100;
     desiredAudio.format = AUDIO_S16SYS;
     desiredAudio.channels = 2;
-    desiredAudio.samples = 2048;
+    desiredAudio.samples = 4096;
     desiredAudio.padding = 0;
     desiredAudio.callback = NULL;
 
@@ -560,10 +561,10 @@ void SoundPlayer::MixAudio(u32 samples)
 
             for (u32 j = 0; j < samplesToMix; j++)
             {
-                mixBuffer[(samplesMixed + j) * 2] +=
-                    ((i16)SDL_ReadLE16(this->backgroundMusic.srcWav.fileStream)) * fadeoutMult;
-                mixBuffer[(samplesMixed + j) * 2 + 1] +=
-                    ((i16)SDL_ReadLE16(this->backgroundMusic.srcWav.fileStream)) * fadeoutMult;
+                const i32 sample = (i32)(((f32)(i16)SDL_ReadLE16(this->backgroundMusic.srcWav.fileStream)) *
+                                         fadeoutMult * 2.0f);
+                mixBuffer[(samplesMixed + j) * 2] += sample;
+                mixBuffer[(samplesMixed + j) * 2 + 1] += sample;
             }
 
             this->backgroundMusic.pos += samplesToMix;
@@ -617,7 +618,7 @@ void SoundPlayer::MixAudio(u32 samples)
         //   a problem, it could be a good idea to convert to float, or to do the division as
         //   fixed point multiplication by the inverse of mixDivisor, depending on what's faster
         //   on any particular platform
-        finalBuffer[i] = mixBuffer[i] / mixDivisor;
+        finalBuffer[i] = (i16)std::clamp(mixBuffer[i] / mixDivisor, -32768, 32767);
     }
 
     SDL_QueueAudio(this->audioDev, finalBuffer.data(), samples * 2);
@@ -630,42 +631,23 @@ void SoundPlayer::BackgroundMusicPlayerThread()
 {
     SDL_PauseAudioDevice(this->audioDev, 0);
 
-    u32 latencyLimit = 14'700; // ~5 frames
-    u64 samplesSent = 0;
-    u64 startTick = SDL_GetTicks64();
+    constexpr u32 bytesPerFrame = BACKGROUND_MUSIC_WAV_NUM_CHANNELS * sizeof(i16);
+    constexpr u32 targetQueuedFrames = 4096; // ~93 ms of stereo audio
+    constexpr u32 maxMixFrames = 1024;
 
-    while (1)
+    while (!this->terminateFlag)
     {
-        u64 curTicks = SDL_GetTicks64();
+        const u32 queuedFrames = SDL_GetQueuedAudioSize(this->audioDev) / bytesPerFrame;
 
-        // Keep slightly more than 1 frame's worth of samples in the audio buffer at all times
-        i32 targetSamples = (curTicks - startTick) * 44.100 - samplesSent + 1024;
-
-        // Quick and dirty checks to keep audio latency low
-        //   Can probably be horribly broken, but I don't have weaker hardware to test on
-        if (SDL_GetQueuedAudioSize(this->audioDev) > latencyLimit)
+        if (queuedFrames < targetQueuedFrames)
         {
-            latencyLimit += 2'940; // 1 frame
-            samplesSent += targetSamples;
-            targetSamples = 0;
-        }
-        else if (targetSamples > 1024)
-        {
-            samplesSent += targetSamples - 1024;
-            targetSamples = 1024;
+            // Top the queue up, but never discard audio just because the device is
+            // running behind: dropping samples is what caused the audible music gaps.
+            const u32 framesToMix =
+                std::min(targetQueuedFrames - queuedFrames, maxMixFrames);
+            this->MixAudio(framesToMix * BACKGROUND_MUSIC_WAV_NUM_CHANNELS);
         }
 
-        if (targetSamples > 0)
-        {
-            this->MixAudio(targetSamples * 2);
-            samplesSent += targetSamples;
-        }
-
-        if (this->terminateFlag)
-        {
-            return;
-        }
-
-        SDL_Delay(5);
+        SDL_Delay(2);
     }
 }
