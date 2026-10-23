@@ -88,6 +88,34 @@ u8 *FileSystem::OpenPath(const char *filepath, int isExternalResource)
         {
             entryname = entryname + 1;
         }
+
+        // Native English patch: prefer english/<entry> over the PBG3 archive.
+        // The folder is optional; removing it restores the original game data.
+        char overridePath[512];
+        if (std::snprintf(overridePath, sizeof(overridePath), "english/%s", entryname) > 0)
+        {
+            file = FopenUTF8(overridePath, "rb");
+            if (file != NULL)
+            {
+                std::fseek(file, 0, SEEK_END);
+                fsize = (size_t)std::ftell(file);
+                std::fseek(file, 0, SEEK_SET);
+                data = (u8 *)std::malloc(fsize);
+                if (data != NULL && std::fread(data, 1, fsize, file) != fsize)
+                {
+                    std::free(data);
+                    data = NULL;
+                }
+                std::fclose(file);
+                if (data != NULL)
+                {
+                    g_LastFileSize = (u32)fsize;
+                    std::fprintf(stderr, "English override: %s\n", overridePath);
+                    return data;
+                }
+            }
+        }
+
         if (g_Pbg3Archives != NULL)
         {
             for (pbg3Idx = 0; pbg3Idx < 0x10; pbg3Idx += 1)

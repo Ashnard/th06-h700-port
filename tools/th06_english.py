@@ -1,0 +1,294 @@
+#!/usr/bin/env python3
+"""Build a native English override tree for the TH06 H700 port.
+
+The port reads game files through FileSystem::OpenPath, which can prefer files in
+an `english/` directory (see the `english` branch).  This tool:
+
+1. extracts the Japanese msg*.dat / ending / image entries from the user's own
+   TH06 DAT archives;
+2. applies the thpatch `lang_en` msg diffs (the same data thcrap uses at runtime)
+   and writes English msg*.dat files;
+3. copies the English UI/texture overrides (ascii.png, front.png, title/select/
+   result/staff images) into the same tree.
+
+Game data and the generated tree stay local; nothing copyrighted is committed.
+"""
+
+import argparse
+import glob
+import json
+import os
+import re
+import shutil
+import struct
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from th06_pbg3 import Archive  # noqa: E402
+
+MSG_TAG_RE = re.compile(r"<[^>]*>")
+
+REPLACEMENTS = {
+    "\u2026": "...",
+    "\u2014": "-",
+    "\u2013": "-",
+    "\u2019": "'",
+    "\u2018": "'",
+    "\u201c": '"',
+    "\u201d": '"',
+    "\u00ef": "i",
+    "\u00e9": "e",
+    "\u00e8": "e",
+    "\u00e0": "a",
+}
+
+
+def _tag_text(match):
+    inner = match.group(0)[1:-1]
+    if "$" not in inner:
+        return ""
+    tail = inner.rsplit("$", 1)[1]
+    # Ending color tags look like <c$Reimu:$12345678>; the text follows the tag.
+    if re.fullmatch(r"[0-9a-fA-F]{8}\"?", tail):
+        return ""
+    return tail
+
+
+def clean_text(text):
+    text = MSG_TAG_RE.sub(_tag_text, text)
+    text = text.replace("\r", " ").replace("\n", " ")
+    for old, new in REPLACEMENTS.items():
+        text = text.replace(old, new)
+    return text
+
+
+def encode_text(text):
+    """TH06 stores CP932 strings; the port converts CP932 to UTF-8 for drawing."""
+    cleaned = clean_text(text)
+    try:
+        data = cleaned.encode("cp932")
+    except UnicodeEncodeError:
+        data = cleaned.encode("cp932", "replace")
+    return data[:250]
+
+
+def parse_msg(data):
+    if len(data) < 4:
+        raise ValueError("msg file too short")
+    count = struct.unpack_from("<I", data, 0)[0]
+    if count == 0 or count > 0x1000:
+        raise ValueError(f"unreasonable entry count {count}")
+    header = 4 + 4 * count
+    if header > len(data):
+        raise ValueError("msg header out of range")
+    offsets = list(struct.unpack_from(f"<{count}I", data, 4))
+    commands = []
+    pos = header
+    while pos + 4 <= len(data):
+        time, kind, length = struct.unpack_from("<HBB", data, pos)
+        if pos + 4 + length > len(data):
+            break
+        commands.append(
+            {
+                "pos": pos,
+                "time": time,
+                "type": kind,
+                "data": data[pos + 4:pos + 4 + length],
+                "entry": 0,
+            }
+        )
+        pos += 4 + length
+        if time == 0 and kind == 0:
+            # End of an entry; following data is the next entry.
+            pass
+    return count, offsets, commands
+
+
+def assign_entries(commands, offsets):
+    entry = 0
+    for command in commands:
+        for index, offset in enumerate(offsets):
+            if command["pos"] == offset:
+                entry = index
+                break
+        command["entry"] = entry
+
+
+def hard_line_body(template, line_index, text):
+    side = struct.unpack_from("<H", template, 0)[0]
+    encoded = encode_text(text)
+    while encoded and len(encoded) > 250:
+        encoded = encoded[:-1]
+    # Avoid ending on a CP932 lead byte.
+    while encoded and 0x81 <= encoded[-1] <= 0xFC and not (0x40 <= encoded[-1] <= 0x7E):
+        encoded = encoded[:-1]
+    body = struct.pack("<HH", side, line_index) + encoded + b"\0"
+    if len(body) > 255:
+        body = body[:255]
+    return body
+
+
+def patch_msg(data, diff):
+    count, offsets, commands = parse_msg(data)
+    assign_entries(commands, offsets)
+
+    output = []
+    counters = {}
+    index = 0
+    while index < len(commands):
+        command = commands[index]
+        if command["type"] in (3, 8):
+            end = index
+            while end + 1 < len(commands):
+                nxt = commands[end + 1]
+                if (
+                    nxt["type"] != command["type"]
+                    or nxt["time"] != command["time"]
+                    or nxt["entry"] != command["entry"]
+                ):
+                    break
+                # A hard line with linenum 0 always starts a new box (thcrap's
+                # patch_msg does box_end() for every linenum == 0).
+                linenum = struct.unpack_from("<H", nxt["data"], 2)[0]
+                if linenum == 0:
+                    break
+                end += 1
+            group = commands[index:end + 1]
+            entry = command["entry"]
+            suffix = "h1" if command["type"] == 8 else ""
+            counter_key = (entry, command["time"], command["type"])
+            box_index = counters.get(counter_key, 0)
+            counters[counter_key] = box_index + 1
+            key = f"{command['time']}_{suffix}_{box_index}" if suffix else f"{command['time']}_{box_index}"
+            diff_entry = diff.get(str(entry))
+            lines = None
+            if isinstance(diff_entry, dict):
+                slot = diff_entry.get(key)
+                if isinstance(slot, dict):
+                    lines = slot.get("lines")
+            if isinstance(lines, list) and lines:
+                for line_index, line in enumerate(lines):
+                    template = group[min(line_index, len(group) - 1)]["data"]
+                    output.append(
+                        {
+                            "time": command["time"],
+                            "type": command["type"],
+                            "body": hard_line_body(template, line_index, line),
+                            "entry": entry,
+                            "orig_pos": command["pos"],
+                        }
+                    )
+            else:
+                for item in group:
+                    output.append(
+                        {
+                            "time": item["time"],
+                            "type": item["type"],
+                            "body": item["data"],
+                            "entry": entry,
+                            "orig_pos": item["pos"],
+                        }
+                    )
+            index = end + 1
+        else:
+            output.append(
+                {
+                    "time": command["time"],
+                    "type": command["type"],
+                    "body": command["data"],
+                    "entry": command["entry"],
+                    "orig_pos": command["pos"],
+                }
+            )
+            index += 1
+
+    header_size = 4 + 4 * count
+    cursor = header_size
+    for item in output:
+        item["offset"] = cursor
+        cursor += 4 + len(item["body"])
+
+    new_offsets = []
+    for offset in offsets:
+        candidates = [item["offset"] for item in output if item["orig_pos"] >= offset]
+        new_offsets.append(min(candidates) if candidates else cursor)
+
+    out = bytearray()
+    out += struct.pack("<I", count)
+    out += struct.pack(f"<{count}I", *new_offsets)
+    for item in output:
+        body = item["body"]
+        if len(body) > 255:
+            raise ValueError("command body too long")
+        out += struct.pack("<HBB", item["time"], item["type"], len(body))
+        out += body
+    return bytes(out)
+
+
+def extract_entry(archive, name):
+    for entry in archive.entries:
+        if entry["name"] == name:
+            return archive.read(entry)
+    return None
+
+
+def find_dat(game_dir, suffix):
+    matches = glob.glob(os.path.join(game_dir, "*" + suffix))
+    return matches[0] if matches else None
+
+
+def build(game_dir, patch_dir, out_dir):
+    os.makedirs(out_dir, exist_ok=True)
+
+    st_dat = find_dat(game_dir, "ST.DAT")
+    if not st_dat:
+        raise SystemExit("ST.DAT not found in game dir")
+    st_archive = Archive(st_dat)
+    msg_patches = os.path.join(patch_dir, "th06")
+    patched_msgs = 0
+    for number in range(1, 8):
+        name = f"msg{number}.dat"
+        source = extract_entry(st_archive, name)
+        if source is None:
+            print(f"  {name}: not in ST.DAT, skipped")
+            continue
+        diff_path = os.path.join(msg_patches, name + ".jdiff")
+        if not os.path.isfile(diff_path):
+            print(f"  {name}: no English diff, copied original")
+            with open(os.path.join(out_dir, name), "wb") as f:
+                f.write(source)
+            continue
+        with open(diff_path, encoding="utf-8") as f:
+            diff = json.load(f)
+        result = patch_msg(source, diff)
+        with open(os.path.join(out_dir, name), "wb") as f:
+            f.write(result)
+        print(f"  {name}: {len(source)} -> {len(result)} bytes")
+        patched_msgs += 1
+
+    # Copy the image overrides that match game entry names.
+    images = 0
+    for path in sorted(glob.glob(os.path.join(msg_patches, "*"))):
+        ext = os.path.splitext(path)[1].lower()
+        if ext in (".png", ".jpg", ".jpeg"):
+            shutil.copy2(path, os.path.join(out_dir, os.path.basename(path)))
+            images += 1
+    print(f"copied {images} image overrides, patched {patched_msgs} msg files")
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--game-dir", required=True, help="TH06 install directory with the six DATs")
+    parser.add_argument(
+        "--patch-dir",
+        default=os.path.join("thcrap", "repos", "thpatch", "lang_en"),
+        help="thpatch lang_en directory",
+    )
+    parser.add_argument("--out", default="english", help="output override directory")
+    args = parser.parse_args(argv)
+    build(args.game_dir, args.patch_dir, args.out)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
