@@ -75,7 +75,10 @@ Compile:
 EoSD-portable is designed to be a drop-in replacement for the vanilla EoSD binary.
 You will also need to add a font to your game directory with the filename `msgothic.ttc`.
 This may be the actual MS Gothic, taken from a Windows machine, or a compatible font such as Kochi Gothic.
-EoSD-portable uses the Japanese filenames (e.g. 紅魔郷CM.DAT, 東方紅魔郷.cfg). English and other patches, static or thcrap, do not currently work.
+EoSD-portable uses the Japanese filenames (e.g. 紅魔郷CM.DAT, 東方紅魔郷.cfg). The 1.0
+baseline is Japanese-only. The `english` branch adds native THPatch overrides through
+an optional `english/` directory; see [ENGLISH.md](ENGLISH.md). Static patches and
+thcrap's runtime loader are still not used.
 A Japanese locale is not required.
 
 # Decomp Credits
