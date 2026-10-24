@@ -51,6 +51,13 @@ REPLACEMENTS = {
     "L\u00c3\u00a6vateinn": "Laevateinn",
 }
 
+# A few line-1 updates carry the same sentence as a translated line; the patch
+# key is on the preceding box.  This one survives because non-text opcodes sit
+# between the two commands.
+MANUAL_LINE_TRANSLATIONS = {
+    "\u306f\u3001\u3053\u3053\u306e\u4e3b\u4eba\u3058\u3083\u306a\u3055\u305d\u3046\u306d": "of the house either.",
+}
+
 
 def _tag_text(match):
     inner = match.group(0)[1:-1]
@@ -137,6 +144,21 @@ def hard_line_body(template, line_index, text):
     return body
 
 
+def manual_line_override(body):
+    if len(body) < 4:
+        return body
+    text = body[4:].split(b"\0", 1)[0]
+    try:
+        japanese = text.decode("cp932")
+    except UnicodeDecodeError:
+        return body
+    replacement = MANUAL_LINE_TRANSLATIONS.get(japanese)
+    if replacement is None:
+        return body
+    side, line_index = struct.unpack_from("<HH", body, 0)
+    return hard_line_body(body, line_index, replacement)
+
+
 def patch_msg(data, diff):
     count, offsets, commands = parse_msg(data)
     assign_entries(commands, offsets)
@@ -152,12 +174,12 @@ def patch_msg(data, diff):
                 nxt = commands[end + 1]
                 if (
                     nxt["type"] != command["type"]
-                    or nxt["time"] != command["time"]
                     or nxt["entry"] != command["entry"]
                 ):
                     break
-                # A hard line with linenum 0 always starts a new box (thcrap's
-                # patch_msg does box_end() for every linenum == 0).
+                # A hard line with linenum 0 always starts a new box.  Later
+                # line-1 commands (even at a different time) continue the same
+                # box and consume the next translated line.
                 linenum = struct.unpack_from("<H", nxt["data"], 2)[0]
                 if linenum == 0:
                     break
@@ -177,14 +199,15 @@ def patch_msg(data, diff):
                     lines = slot.get("lines")
             if isinstance(lines, list) and lines:
                 for line_index, line in enumerate(lines):
-                    template = group[min(line_index, len(group) - 1)]["data"]
+                    source = group[min(line_index, len(group) - 1)]
+                    template = source["data"]
                     output.append(
                         {
-                            "time": command["time"],
+                            "time": source["time"],
                             "type": command["type"],
                             "body": hard_line_body(template, line_index, line),
                             "entry": entry,
-                            "orig_pos": command["pos"],
+                            "orig_pos": source["pos"],
                         }
                     )
             else:
@@ -193,7 +216,7 @@ def patch_msg(data, diff):
                         {
                             "time": item["time"],
                             "type": item["type"],
-                            "body": item["data"],
+                            "body": manual_line_override(item["data"]),
                             "entry": entry,
                             "orig_pos": item["pos"],
                         }

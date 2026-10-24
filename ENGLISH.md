@@ -36,7 +36,10 @@ git-ignored; do not commit or redistribute it.
 
 ## Status
 
-- `msg1.dat`..`msg7.dat` are patched from the THPatch `msg*.dat.jdiff` files.
+- `msg1.dat`..`msg7.dat` are patched from the THPatch `msg*.dat.jdiff` files. A TH06
+  box continues until the next hard line with `linenum == 0`, so later line-1 updates
+  (even at different timestamps / across non-text opcodes) consume the next translated
+  line. This removes the Japanese second-row leftovers.
 - The English UI/texture overrides (`ascii.png`, `front.png`, title/select/result/staff
   images) are copied.
 - **Alpha masks:** for every overridden PNG that has a matching `*_a.png` in the game
@@ -54,8 +57,9 @@ git-ignored; do not commit or redistribute it.
   `fontHeight * 2 + 8` glyph box so descenders are not clipped.
 - **Endings (`end*.end`) are not generated yet.** They use a different line/`@` format
   and the TH06 ending diff; this is the next piece.
-- Some dialogue lines remain Japanese where the THPatch diff has no entry for the
-  original timecode; coverage needs an in-game pass and a diff of the remaining lines.
+- The dialogue line-1 updates are now translated through the box grouping; the only
+  non-ASCII hard-line text left is the intentional `←` and `♪`. A future coverage pass
+  should still compare every remaining untranslated `msg` slot against THPatch.
 - The character-select title/name still overlap: the Japanese fixed positions are too
   tight for the English title. The title-screen ring/subtitle layout also needs work.
 - The port's text drawing converts CP932 to UTF-8, so generated lines are encoded as
