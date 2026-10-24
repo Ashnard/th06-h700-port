@@ -47,6 +47,10 @@ git-ignored; do not commit or redistribute it.
   port maps the ECL `spellcardId` to the English name for the boss bar and result record.
 - **Dialogue fit:** when `english/` is active, the message font drops from 15 to 10 so
   the longest THPatch lines fit the original 256-wide text sprite without clipping.
+- **English font:** if `english/msg1.dat` and `Aroania.ttf` are present, ASCII text is
+  drawn with THPatch's Aroania font in synthetic bold; strings containing Japanese use
+  a bold MS Gothic/Noto fallback because Aroania has no Japanese glyphs. Removing
+  `english/` restores the normal Japanese fonts.
 - **Endings (`end*.end`) are not generated yet.** They use a different line/`@` format
   and the TH06 ending diff; this is the next piece.
 - Some dialogue lines remain Japanese where the THPatch diff has no entry for the

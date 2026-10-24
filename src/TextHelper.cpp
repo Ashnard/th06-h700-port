@@ -1,4 +1,5 @@
 #include "TextHelper.hpp"
+#include "FileSystem.hpp"
 #include "GameErrorContext.hpp"
 #include "GameWindow.hpp"
 #include "Supervisor.hpp"
@@ -11,6 +12,19 @@
 #include <cstring>
 
 static TTF_Font *g_Font;
+static TTF_Font *g_EnglishFont;
+
+static bool IsAsciiText(const char *text)
+{
+    for (const unsigned char *p = (const unsigned char *)text; *p != '\0'; p++)
+    {
+        if (*p >= 0x80)
+        {
+            return false;
+        }
+    }
+    return true;
+}
 
 TextHelper::TextHelper()
 {
@@ -25,15 +39,34 @@ TextHelper::TextHelper()
 
 TextHelper::~TextHelper()
 {
+    if (g_EnglishFont != NULL)
+    {
+        TTF_CloseFont(g_EnglishFont);
+        g_EnglishFont = NULL;
+    }
+    if (g_Font != NULL)
+    {
+        TTF_CloseFont(g_Font);
+        g_Font = NULL;
+    }
     TTF_Quit();
 }
-
 #define TEXT_BUFFER_HEIGHT 64
 
 // Extended to initialize all globals for text helper
 ZunResult TextHelper::CreateTextBuffer()
 {
     TTF_Init();
+
+    // Aroania is the THPatch English font.  It has no Japanese glyphs, so it is
+    // used only for ASCII strings; Japanese leftovers keep the MS Gothic/Noto
+    // fallback.
+    FILE *englishMarker = FileSystem::FopenUTF8("english/msg1.dat", "rb");
+    const bool english = englishMarker != NULL;
+    if (englishMarker != NULL)
+    {
+        std::fclose(englishMarker);
+    }
 
     // Primary font is MSゴシック, which is nonfree and has to be taken from a Windows install
     // Fallback is Noto Sans Regular (JP) which is redistributable
@@ -44,6 +77,22 @@ ZunResult TextHelper::CreateTextBuffer()
 
         g_GameErrorContext.Fatal(TH_ERR_FONTS_NOT_FOUND);
         return ZUN_ERROR;
+    }
+
+    if (english)
+    {
+        TTF_SetFontStyle(g_Font, TTF_STYLE_BOLD);
+
+        FILE *englishFontFile = FileSystem::FopenUTF8(TH_ENGLISH_FONT_FILENAME, "rb");
+        if (englishFontFile != NULL)
+        {
+            std::fclose(englishFontFile);
+            g_EnglishFont = TTF_OpenFont(TH_ENGLISH_FONT_FILENAME, 10);
+            if (g_EnglishFont != NULL)
+            {
+                TTF_SetFontStyle(g_EnglishFont, TTF_STYLE_BOLD);
+            }
+        }
     }
 
     g_TextBufferSurface =
@@ -213,7 +262,13 @@ void TextHelper::RenderTextToTexture(i32 xPos, i32 yPos, i32 spriteWidth, i32 sp
         strcpy(convertedText, string);
     }
 
-    TTF_SetFontSize(g_Font, fontHeight * 2);
+    TTF_Font *renderFont = g_Font;
+    if (g_EnglishFont != NULL && IsAsciiText(convertedText))
+    {
+        renderFont = g_EnglishFont;
+    }
+
+    TTF_SetFontSize(renderFont, fontHeight * 2);
 
     finalCopySrc.x = 0;
     finalCopySrc.y = 0;
@@ -233,7 +288,7 @@ void TextHelper::RenderTextToTexture(i32 xPos, i32 yPos, i32 spriteWidth, i32 sp
         sdlShadowColor.g = (shadowColor >> 8) & 0xFF;
         sdlShadowColor.r = shadowColor & 0xFF;
 
-        shadowText = TTF_RenderUTF8_Blended(g_Font, convertedText, sdlShadowColor);
+        shadowText = TTF_RenderUTF8_Blended(renderFont, convertedText, sdlShadowColor);
 
         if (shadowText != NULL)
         {
@@ -255,7 +310,7 @@ void TextHelper::RenderTextToTexture(i32 xPos, i32 yPos, i32 spriteWidth, i32 sp
     sdlTextColor.g = (textColor >> 8) & 0xFF;
     sdlTextColor.r = textColor & 0xFF;
 
-    SDL_Surface *regularText = TTF_RenderUTF8_Blended(g_Font, convertedText, sdlTextColor);
+    SDL_Surface *regularText = TTF_RenderUTF8_Blended(renderFont, convertedText, sdlTextColor);
 
     if (regularText != NULL)
     {
@@ -308,6 +363,11 @@ void TextHelper::RenderTextToTexture(i32 xPos, i32 yPos, i32 spriteWidth, i32 sp
 // Extended to free all globals for text helper
 void TextHelper::ReleaseTextBuffer()
 {
+    if (g_EnglishFont != NULL)
+    {
+        TTF_CloseFont(g_EnglishFont);
+        g_EnglishFont = NULL;
+    }
     if (g_Font != NULL)
     {
         TTF_CloseFont(g_Font);
