@@ -50,7 +50,8 @@ git-ignored; do not commit or redistribute it.
 - **English font:** if `english/msg1.dat` and `Aroania.ttf` are present, ASCII text is
   drawn with THPatch's Aroania font in synthetic bold; strings containing Japanese use
   a bold MS Gothic/Noto fallback because Aroania has no Japanese glyphs. Removing
-  `english/` restores the normal Japanese fonts.
+  `english/` restores the normal Japanese fonts. The text blit copies the full
+  `fontHeight * 2 + 8` glyph box so descenders are not clipped.
 - **Endings (`end*.end`) are not generated yet.** They use a different line/`@` format
   and the TH06 ending diff; this is the next piece.
 - Some dialogue lines remain Japanese where the THPatch diff has no entry for the

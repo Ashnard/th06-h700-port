@@ -273,7 +273,9 @@ void TextHelper::RenderTextToTexture(i32 xPos, i32 yPos, i32 spriteWidth, i32 sp
     finalCopySrc.x = 0;
     finalCopySrc.y = 0;
     finalCopySrc.w = spriteWidth * 2 - 2;
-    finalCopySrc.h = fontHeight * 2 - 2;
+    // Include the full descender box.  Aroania's 20 px line is taller than the
+    // old 18 px window, which cut the bottom off every character.
+    finalCopySrc.h = fontHeight * 2 + 8;
 
     SDL_FillRect(g_TextBufferSurface, &finalCopySrc, 0);
 
@@ -338,7 +340,7 @@ void TextHelper::RenderTextToTexture(i32 xPos, i32 yPos, i32 spriteWidth, i32 sp
         outTexture->textureData, outTexture->width, outTexture->height, SDL_BITSPERPIXEL(SDL_PIXELFORMAT_RGBA32),
         outTexture->width * SDL_BYTESPERPIXEL(SDL_PIXELFORMAT_RGBA32), SDL_PIXELFORMAT_RGBA32);
 
-    InvertAlpha(0, 0, spriteWidth * 2, fontHeight * 2 + 6);
+    InvertAlpha(0, 0, spriteWidth * 2, fontHeight * 2 + 8);
 
     finalCopyDst.x = 0;
     finalCopyDst.y = yPos;
