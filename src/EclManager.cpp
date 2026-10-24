@@ -20,9 +20,58 @@ static const i32 g_SpellcardScore[64] = {
     400000, 500000, 500000, 500000, 500000, 500000, 500000, 600000, 600000, 600000, 600000, 600000, 700000,
     700000, 700000, 700000, 700000, 700000, 700000, 700000, 700000, 700000, 700000, 700000, 700000};
 EclManager g_EclManager;
+
+// Enemy spell names live in the ECL, not in msg*.dat.  The English branch
+// generates english/spells.dat from THPatch's spells.js keyed by spellcardId.
+static char *g_EnglishSpellData;
+static const char *g_EnglishSpellNames[64];
+static bool g_EnglishSpellsLoaded;
+
+static const char *EnglishSpellName(i32 spellId)
+{
+    if (!g_EnglishSpellsLoaded)
+    {
+        g_EnglishSpellsLoaded = true;
+        if (FileSystem::EnglishActive())
+        {
+            u8 *data = FileSystem::OpenPath("spells.dat", 0);
+            if (data != NULL)
+            {
+                g_EnglishSpellData = (char *)data;
+                char *cursor = g_EnglishSpellData;
+                char *end = g_EnglishSpellData + g_LastFileSize;
+                while (cursor < end)
+                {
+                    char *lineEnd = (char *)memchr(cursor, '\n', (size_t)(end - cursor));
+                    if (lineEnd == NULL)
+                    {
+                        lineEnd = end;
+                    }
+                    *lineEnd = '\0';
+                    char *tab = strchr(cursor, '\t');
+                    if (tab != NULL)
+                    {
+                        *tab = '\0';
+                        i32 id = atoi(cursor);
+                        if (id >= 0 && id < ARRAY_SIZE_SIGNED(g_EnglishSpellNames))
+                        {
+                            g_EnglishSpellNames[id] = tab + 1;
+                        }
+                    }
+                    cursor = lineEnd + 1;
+                }
+            }
+        }
+    }
+
+    if (spellId >= 0 && spellId < ARRAY_SIZE_SIGNED(g_EnglishSpellNames))
+    {
+        return g_EnglishSpellNames[spellId];
+    }
+    return NULL;
+}
 typedef void (*ExInsn)(Enemy *, EclRawInstr *);
-static const ExInsn g_EclExInsn[17] = {
-    EnemyEclInstr::ExInsCirnoRainbowBallJank, EnemyEclInstr::ExInsShootAtRandomArea,
+static const ExInsn g_EclExInsn[17] = {    EnemyEclInstr::ExInsCirnoRainbowBallJank, EnemyEclInstr::ExInsShootAtRandomArea,
     EnemyEclInstr::ExInsShootStarPattern,     EnemyEclInstr::ExInsPatchouliShottypeSetVars,
     EnemyEclInstr::ExInsStage56Func4,         EnemyEclInstr::ExInsStage5Func5,
     EnemyEclInstr::ExInsStage6XFunc6,         EnemyEclInstr::ExInsStage6Func7,
@@ -719,8 +768,14 @@ ZunResult EclManager::RunEcl(Enemy *enemy)
                 enemy->life = enemy->maxLife = instruction->args.setInt;
                 break;
             case ECL_OPCODE_SPELLCARDSTART:
-                g_Gui.ShowSpellcard(instruction->args.spellcardStart.spellcardSprite,
-                                    instruction->args.spellcardStart.spellcardName);
+            {
+                const char *spellcardName = instruction->args.spellcardStart.spellcardName;
+                const char *translated = EnglishSpellName(instruction->args.spellcardStart.spellcardId);
+                if (translated != NULL)
+                {
+                    spellcardName = translated;
+                }
+                g_Gui.ShowSpellcard(instruction->args.spellcardStart.spellcardSprite, spellcardName);
                 g_EnemyManager.spellcardInfo.isCapturing = 1;
                 g_EnemyManager.spellcardInfo.isActive = 1;
                 g_EnemyManager.spellcardInfo.idx = instruction->args.spellcardStart.spellcardId;
@@ -738,7 +793,8 @@ ZunResult EclManager::RunEcl(Enemy *enemy)
                 csum = 0;
                 if (!g_GameManager.isInReplay)
                 {
-                    strcpy(local_70->name, instruction->args.spellcardStart.spellcardName);
+                    strncpy(local_70->name, spellcardName, sizeof(local_70->name) - 1);
+                    local_70->name[sizeof(local_70->name) - 1] = '\0';
                     local_74 = strlen(local_70->name);
                     while (0 < local_74)
                     {
@@ -757,6 +813,7 @@ ZunResult EclManager::RunEcl(Enemy *enemy)
                     }
                 }
                 break;
+            }
             case ECL_OPCODE_SPELLCARDEND:
                 if (g_EnemyManager.spellcardInfo.isActive != 0)
                 {

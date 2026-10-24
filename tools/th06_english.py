@@ -23,10 +23,17 @@ import shutil
 import struct
 import sys
 
+try:
+    from PIL import Image
+except ImportError:
+    Image = None
+
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from th06_pbg3 import Archive  # noqa: E402
 
 MSG_TAG_RE = re.compile(r"<[^>]*>")
+
+SKIP_IMAGE_OVERRIDES = set()
 
 REPLACEMENTS = {
     "\u2026": "...",
@@ -40,6 +47,8 @@ REPLACEMENTS = {
     "\u00e9": "e",
     "\u00e8": "e",
     "\u00e0": "a",
+    "Vlad \u00c8\u0161epe\u00c8\u2122": "Vlad Tepes",
+    "L\u00c3\u00a6vateinn": "Laevateinn",
 }
 
 
@@ -237,6 +246,74 @@ def find_dat(game_dir, suffix):
     return matches[0] if matches else None
 
 
+def collect_alpha_names(game_dir):
+    """Return the *_a.png names that the game will request for these textures."""
+    names = set()
+    for dat in glob.glob(os.path.join(game_dir, "*.DAT")):
+        archive = Archive(dat)
+        for entry in archive.entries:
+            name = entry["name"]
+            if name.lower().endswith("_a.png"):
+                names.add(name)
+    return names
+
+
+def write_alpha_masks(out_dir, image_names, alpha_names):
+    """Build English alpha masks from the PNG alpha channel.
+
+    TH06 does not use the base texture's alpha.  It loads a separate *_a.png and
+    copies its red channel into the texture alpha, so an English base image with
+    the Japanese mask clips and holes the new glyphs.
+    """
+    if Image is None:
+        print("  WARNING: Pillow is unavailable; alpha masks were not generated")
+        return 0
+
+    written = 0
+    for name in image_names:
+        stem, ext = os.path.splitext(name)
+        if ext.lower() not in (".png", ".jpg", ".jpeg"):
+            continue
+        mask_name = stem + "_a.png"
+        if mask_name not in alpha_names:
+            continue
+        src = os.path.join(out_dir, name)
+        image = Image.open(src)
+        if image.mode not in ("RGBA", "LA"):
+            print(f"  {name}: no alpha channel, mask skipped")
+            continue
+        alpha = image.getchannel("A")
+        # LoadTextureAlphaChannel reads byte 0 of the mask (red).
+        mask = Image.merge("RGB", (alpha, alpha, alpha))
+        mask.save(os.path.join(out_dir, mask_name), compress_level=9)
+        written += 1
+    return written
+
+
+def write_spells(patch_dir, out_dir):
+    """Write id<TAB>CP932-name lines from lang_en/th06/spells.js."""
+    path = os.path.join(patch_dir, "th06", "spells.js")
+    if not os.path.isfile(path):
+        print("  spells.js: missing, enemy spell names stay Japanese")
+        return 0
+    with open(path, encoding="utf-8") as f:
+        spells = json.load(f)
+    lines = []
+    for key, value in spells.items():
+        try:
+            spell_id = int(key)
+        except ValueError:
+            continue
+        encoded = encode_text(value)
+        lines.append((spell_id, str(spell_id).encode("ascii") + b"\t" + encoded))
+    lines.sort()
+    with open(os.path.join(out_dir, "spells.dat"), "wb") as f:
+        for _, line in lines:
+            f.write(line + b"\n")
+    print(f"  spells.dat: {len(lines)} enemy spell names")
+    return len(lines)
+
+
 def build(game_dir, patch_dir, out_dir):
     os.makedirs(out_dir, exist_ok=True)
 
@@ -268,12 +345,21 @@ def build(game_dir, patch_dir, out_dir):
 
     # Copy the image overrides that match game entry names.
     images = 0
+    image_names = []
     for path in sorted(glob.glob(os.path.join(msg_patches, "*"))):
         ext = os.path.splitext(path)[1].lower()
         if ext in (".png", ".jpg", ".jpeg"):
-            shutil.copy2(path, os.path.join(out_dir, os.path.basename(path)))
+            name = os.path.basename(path)
+            if name in SKIP_IMAGE_OVERRIDES:
+                continue
+            shutil.copy2(path, os.path.join(out_dir, name))
+            image_names.append(name)
             images += 1
-    print(f"copied {images} image overrides, patched {patched_msgs} msg files")
+
+    alpha_names = collect_alpha_names(game_dir)
+    masks = write_alpha_masks(out_dir, image_names, alpha_names)
+    spells = write_spells(patch_dir, out_dir)
+    print(f"copied {images} image overrides, {masks} alpha masks, patched {patched_msgs} msg files, {spells} spell names")
 
 
 def main(argv=None):

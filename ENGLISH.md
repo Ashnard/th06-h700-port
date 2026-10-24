@@ -39,13 +39,26 @@ git-ignored; do not commit or redistribute it.
 - `msg1.dat`..`msg7.dat` are patched from the THPatch `msg*.dat.jdiff` files.
 - The English UI/texture overrides (`ascii.png`, `front.png`, title/select/result/staff
   images) are copied.
+- **Alpha masks:** for every overridden PNG that has a matching `*_a.png` in the game
+  archives, the generator writes an English mask from the PNG alpha channel. TH06 copies
+  that mask's red channel into the texture alpha; without it the Japanese mask clips the
+  English glyphs and panels.
+- **Enemy spell names:** `spells.dat` is generated from `lang_en/th06/spells.js`. The
+  port maps the ECL `spellcardId` to the English name for the boss bar and result record.
+- **Dialogue fit:** when `english/` is active, the message font drops from 15 to 10 so
+  the longest THPatch lines fit the original 256-wide text sprite without clipping.
 - **Endings (`end*.end`) are not generated yet.** They use a different line/`@` format
   and the TH06 ending diff; this is the next piece.
 - Some dialogue lines remain Japanese where the THPatch diff has no entry for the
   original timecode; coverage needs an in-game pass and a diff of the remaining lines.
+- The character-select title/name still overlap: the Japanese fixed positions are too
+  tight for the English title. The title-screen ring/subtitle layout also needs work.
 - The port's text drawing converts CP932 to UTF-8, so generated lines are encoded as
   CP932. THPatch tags (`<c$...$...>`) are reduced to their display text; a few
   non-CP932 characters are transliterated.
+
+`th06_english.py` needs Pillow to generate the alpha masks; without it the tree is still
+usable but the original Japanese masks will clip the English images.
 
 ## Credits and licensing
 

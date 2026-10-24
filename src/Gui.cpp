@@ -234,8 +234,13 @@ void Gui::ShowSpellcard(i32 spellcardSprite, const char *spellcardName)
     g_AnmManager->SetAndExecuteScriptIdx(&this->impl->enemySpellcardPortrait, ANM_SCRIPT_FACE_ENEMY_SPELLCARD_PORTRAIT);
     g_AnmManager->SetActiveSprite(&this->impl->enemySpellcardPortrait, ANM_SPRITE_FACE_STAGE_START + spellcardSprite);
     g_AnmManager->SetAndExecuteScriptIdx(&this->impl->enemySpellcardName, ANM_SCRIPT_TEXT_ENEMY_SPELLCARD_NAME);
+    if (FileSystem::EnglishActive())
+    {
+        this->impl->enemySpellcardName.fontWidth = 10;
+        this->impl->enemySpellcardName.fontHeight = 10;
+    }
     g_AnmManager->DrawStringFormat(&this->impl->enemySpellcardName, 0xfff0f0, COLOR_RGB(COLOR_BLACK), spellcardName);
-    this->blueSpellcardBarLength = std::strlen(spellcardName) * 15 / 2.0f + 16.0f;
+    this->blueSpellcardBarLength = std::strlen(spellcardName) * this->impl->enemySpellcardName.fontWidth / 2.0f + 16.0f;
     g_SoundPlayer.PlaySoundByIdx(SOUND_BOMB);
     return;
 }
@@ -514,7 +519,7 @@ void GuiImpl::MsgRead(i32 msgIdx)
     this->msg.currentInstr = this->msg.instrs[msgIdx];
     this->msg.dialogueLines[0].anmFileIndex = -1;
     this->msg.dialogueLines[1].anmFileIndex = -1;
-    this->msg.fontSize = 15;
+    this->msg.fontSize = FileSystem::EnglishActive() ? 10 : 15;
     this->msg.textColorsA[0] = COLOR_RGB(COLOR_GUI_1);
     this->msg.textColorsA[1] = COLOR_RGB(COLOR_GUI_2);
     this->msg.textColorsB[0] = 0;

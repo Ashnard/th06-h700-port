@@ -18,6 +18,13 @@
 
 u32 g_LastFileSize;
 
+static bool g_EnglishActive = false;
+
+bool FileSystem::EnglishActive()
+{
+    return g_EnglishActive;
+}
+
 FILE *FileSystem::FopenUTF8(const char *filepath, const char *mode)
 {
 #ifndef _WIN32
@@ -110,6 +117,7 @@ u8 *FileSystem::OpenPath(const char *filepath, int isExternalResource)
                 if (data != NULL)
                 {
                     g_LastFileSize = (u32)fsize;
+                    g_EnglishActive = true;
                     std::fprintf(stderr, "English override: %s\n", overridePath);
                     return data;
                 }
