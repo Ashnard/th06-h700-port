@@ -1,7 +1,9 @@
 # TH06 native English translation (branch `english`)
 
-This branch brings the open-source THPatch `lang_en` translation to the native H700
-port without thcrap and without redistributing game data.
+This branch brings the THPatch `lang_en` translation to the native H700 port
+without requiring thcrap at runtime. The source tree contains only code and
+documentation; the pre-generated English override tree shipped in release packages
+is covered by the licensing notes below.
 
 ## How it works
 
@@ -31,8 +33,12 @@ python3 tools/th06_english.py \
 ```
 
 `--patch-dir` is the `thpatch/lang_en` folder from a thcrap installation. The generated
-`english/` tree contains translated game text derived from the user's own data and is
-git-ignored; do not commit or redistribute it.
+`english/` tree is git-ignored and is not committed to the source repository or included
+in source archives. Release packages ship a pre-generated copy of this tree; anyone
+redistributing it must keep the attribution and licence files from `licenses/`
+(`TH06-English-NOTICE.txt`, `TH06-English-CC-BY-SA-4.0.txt` and
+`Aroania-LICENSE.txt`) together with the generated files. See "Credits and licensing"
+below.
 
 ## Status
 
@@ -71,11 +77,26 @@ usable but the original Japanese masks will clip the English images.
 
 ## Credits and licensing
 
-- Translation: [THPatch `lang_en`](https://github.com/thpatch/lang_en) contributors.
+- Translation: Touhou Patch Center's English language pack `thpatch/lang_en`
+  (<https://www.thpatch.net/wiki/Patch:Lang_en>, patch server
+  <https://srv.thpatch.net/lang_en/>) contributors. Touhou Patch Center licenses the
+  translations and images on its patch server under Creative Commons
+  Attribution-ShareAlike 4.0 International (CC BY-SA 4.0,
+  <https://creativecommons.org/licenses/by-sa/4.0/>).
+  The generated `english/` files are modified versions of that data, converted for the
+  native override loader: `msg*.dat.jdiff` diffs are applied to the user's own
+  `msg*.dat` files and re-encoded as CP932 override files, `spells.js` is converted to
+  `spells.dat`, and `*_a.png` alpha masks are generated from the PNG alpha channels.
 - `msg` format and patch semantics: [thcrap](https://github.com/thpatch/thcrap)
   (`thcrap_tsa/src/th06_msg.cpp`, `base_tsa/th06.js`).
-- The port remains GPL-3.0; the translation keeps its own upstream licence/attribution.
-  No game data or generated translation tree is committed.
+- Aroania typeface: George Douros (Unicode Fonts for Ancient Scripts), distributed
+  with THPatch `nmlgc/script_latin`; the author's notice makes the fonts free for any
+  use. The notice text ships as `Aroania-LICENSE.txt` in the release packages.
+- The port code remains GPL-3.0; the translation assets keep their own upstream
+  licence/attribution. The source archive contains no game data and no generated
+  translation tree; release packages include the pre-generated tree with the notices
+  in `licenses/` (`TH06-English-NOTICE.txt`, `TH06-English-CC-BY-SA-4.0.txt`,
+  `Aroania-LICENSE.txt`).
 
 ## Testing
 

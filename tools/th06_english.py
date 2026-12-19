@@ -11,7 +11,10 @@ an `english/` directory (see the `english` branch).  This tool:
 3. copies the English UI/texture overrides (ascii.png, front.png, title/select/
    result/staff images) into the same tree.
 
-Game data and the generated tree stay local; nothing copyrighted is committed.
+The generated tree is git-ignored and is not part of the source archive. Release
+packages that ship a pre-generated copy must include the THPatch lang_en CC BY-SA 4.0
+attribution/licence text and the Aroania notice (see ENGLISH.md and the release
+packages' licenses/ directory).
 """
 
 import argparse
