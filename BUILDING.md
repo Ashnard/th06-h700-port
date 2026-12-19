@@ -1,7 +1,11 @@
 # Building the H700 aarch64 port
 
-This describes the exact build used for `th06.aarch64`. The source changes are in the `h700-port`
-branch; the upstream portable branch is the base.
+This describes the exact build used for `th06.aarch64`. The `english` branch is the main H700
+port branch going forward (English 2.0 and later); `h700-port` at tag `v1.0` is the frozen
+Japanese 1.0 baseline. The upstream portable branch is the base.
+
+The current `english` branch also includes upstream portable fixes from PR #542 (replay date
+month display and result-screen completion progress by difficulty).
 
 ## What changed from upstream
 
