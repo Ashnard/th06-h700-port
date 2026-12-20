@@ -17,8 +17,6 @@ Current release: **2.0 English** — workspace folder `releases/th06-2.0/`.
   SDL2) and `th06-muos.zip` (muOS/Knulli; bundled SDL2 stack).
 - `th06-2.0-source.tar.gz`, `README.md`, `VERSION`, `screenshot.jpg`,
   `SHA256SUMS.txt`.
-- Internal test packages are local-only and are not included in the release
-  folder.
 
 ## Changelog
 - Added optional native THPatch `lang_en` English translation layer (no thcrap
