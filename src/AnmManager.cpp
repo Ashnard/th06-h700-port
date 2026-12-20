@@ -1808,16 +1808,57 @@ void AnmManager::DrawTextToSprite(u32 textureDstIdx, i32 xPos, i32 yPos, i32 spr
     return;
 }
 
+// English mode: draw with the TH07/TH08-style renderer (bold 26 px Noto/MS Gothic, outline,
+// auto-fit). Returns false when English is not active so the original path runs unchanged.
+static bool DrawEnglishTextIfActive(AnmVm *vm, ZunColor textColor, ZunColor shadowColor, const char *text, i32 align,
+                                    f32 horizontalScale)
+{
+    if (!TextHelper::EnglishTextAvailable())
+    {
+        return false;
+    }
+    return TextHelper::RenderEnglishTextToTexture(
+        vm->sprite->startPixelInclusive.x, vm->sprite->startPixelInclusive.y, vm->sprite->textureWidth, textColor,
+        shadowColor, text, align, horizontalScale, &g_AnmManager->textures[vm->sprite->sourceFileIndex]);
+}
+
+void AnmManager::DrawDialogueText(AnmVm *vm, ZunColor textColor, ZunColor shadowColor, const char *fmt, ...)
+{
+    // Same horizontal compression as the TH07/TH08 ports, so long translated lines fit the
+    // dialogue box at full glyph height; lines that are still too wide are squeezed to fit.
+    static const f32 kDialogueHorizontalScale = 0.72f;
+    char buffer[256];
+    va_list argptr;
+
+    va_start(argptr, fmt);
+    std::vsnprintf(buffer, sizeof(buffer), fmt, argptr);
+    va_end(argptr);
+    if (DrawEnglishTextIfActive(vm, textColor, shadowColor, buffer, 0, kDialogueHorizontalScale))
+    {
+        vm->flags.isVisible = true;
+        return;
+    }
+    this->DrawTextToSprite(vm->sprite->sourceFileIndex, vm->sprite->startPixelInclusive.x,
+                           vm->sprite->startPixelInclusive.y, vm->sprite->textureWidth, vm->sprite->textureHeight,
+                           vm->fontWidth, vm->fontHeight, textColor, shadowColor, buffer);
+    vm->flags.isVisible = true;
+}
+
 void AnmManager::DrawVmTextFmt(AnmVm *vm, ZunColor textColor, ZunColor shadowColor, const char *fmt, ...)
 {
     u32 fontWidth;
-    char buffer[64];
+    char buffer[256];
     va_list argptr;
 
     fontWidth = vm->fontWidth;
     va_start(argptr, fmt);
-    vsprintf(buffer, fmt, argptr);
+    std::vsnprintf(buffer, sizeof(buffer), fmt, argptr);
     va_end(argptr);
+    if (DrawEnglishTextIfActive(vm, textColor, shadowColor, buffer, 0, 1.0f))
+    {
+        vm->flags.isVisible = true;
+        return;
+    }
     this->DrawTextToSprite(vm->sprite->sourceFileIndex, vm->sprite->startPixelInclusive.x,
                            vm->sprite->startPixelInclusive.y, vm->sprite->textureWidth, vm->sprite->textureHeight,
                            fontWidth, vm->fontHeight, textColor, shadowColor, buffer);
@@ -1827,15 +1868,20 @@ void AnmManager::DrawVmTextFmt(AnmVm *vm, ZunColor textColor, ZunColor shadowCol
 
 void AnmManager::DrawStringFormat(AnmVm *vm, ZunColor textColor, ZunColor shadowColor, const char *fmt, ...)
 {
-    char buf[64];
+    char buf[256];
     va_list args;
     i32 fontWidth;
     i32 secondPartStartX;
 
     fontWidth = vm->fontWidth <= 0 ? 15 : vm->fontWidth;
     va_start(args, fmt);
-    vsprintf(buf, fmt, args);
+    std::vsnprintf(buf, sizeof(buf), fmt, args);
     va_end(args);
+    if (DrawEnglishTextIfActive(vm, textColor, shadowColor, buf, 2, 1.0f))
+    {
+        vm->flags.isVisible = true;
+        return;
+    }
     this->DrawTextToSprite(vm->sprite->sourceFileIndex, vm->sprite->startPixelInclusive.x,
                            vm->sprite->startPixelInclusive.y, vm->sprite->textureWidth, vm->sprite->textureHeight,
                            fontWidth, vm->fontHeight, textColor, shadowColor, " ");
@@ -1850,15 +1896,20 @@ void AnmManager::DrawStringFormat(AnmVm *vm, ZunColor textColor, ZunColor shadow
 
 void AnmManager::DrawStringFormat2(AnmVm *vm, ZunColor textColor, ZunColor shadowColor, const char *fmt, ...)
 {
-    char buf[64];
+    char buf[256];
     va_list args;
     i32 fontWidth;
     i32 secondPartStartX;
 
     fontWidth = vm->fontWidth <= 0 ? 15 : vm->fontWidth;
     va_start(args, fmt);
-    vsprintf(buf, fmt, args);
+    std::vsnprintf(buf, sizeof(buf), fmt, args);
     va_end(args);
+    if (DrawEnglishTextIfActive(vm, textColor, shadowColor, buf, 1, 1.0f))
+    {
+        vm->flags.isVisible = true;
+        return;
+    }
     this->DrawTextToSprite(vm->sprite->sourceFileIndex, vm->sprite->startPixelInclusive.x,
                            vm->sprite->startPixelInclusive.y, vm->sprite->textureWidth, vm->sprite->textureHeight,
                            fontWidth, vm->fontHeight, textColor, shadowColor, " ");

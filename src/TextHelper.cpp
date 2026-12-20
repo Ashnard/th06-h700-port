@@ -9,22 +9,16 @@
 
 #include <SDL2/SDL_ttf.h>
 #include <algorithm>
+#include <cmath>
 #include <cstring>
 
 static TTF_Font *g_Font;
+// English text uses the same face and size as the TH07/TH08 H700 ports: bold
+// MS Gothic when the user supplies it, otherwise the bundled Noto Sans JP, at
+// a fixed 26 px rendered at 2x and scaled into the 16-row text slot.
 static TTF_Font *g_EnglishFont;
 
-static bool IsAsciiText(const char *text)
-{
-    for (const unsigned char *p = (const unsigned char *)text; *p != '\0'; p++)
-    {
-        if (*p >= 0x80)
-        {
-            return false;
-        }
-    }
-    return true;
-}
+#define ENGLISH_FONT_PIXEL_SIZE 26
 
 TextHelper::TextHelper()
 {
@@ -58,16 +52,6 @@ ZunResult TextHelper::CreateTextBuffer()
 {
     TTF_Init();
 
-    // Aroania is the THPatch English font.  It has no Japanese glyphs, so it is
-    // used only for ASCII strings; Japanese leftovers keep the MS Gothic/Noto
-    // fallback.
-    FILE *englishMarker = FileSystem::FopenUTF8("english/msg1.dat", "rb");
-    const bool english = englishMarker != NULL;
-    if (englishMarker != NULL)
-    {
-        std::fclose(englishMarker);
-    }
-
     // Primary font is MSゴシック, which is nonfree and has to be taken from a Windows install
     // Fallback is Noto Sans Regular (JP) which is redistributable
     if ((g_Font = TTF_OpenFont(TH_PRIMARY_FONT_FILENAME, 10), g_Font == NULL) &&
@@ -79,19 +63,19 @@ ZunResult TextHelper::CreateTextBuffer()
         return ZUN_ERROR;
     }
 
-    if (english)
+    // FileSystem::EnglishActive() only turns true after the first override is loaded, so
+    // detect the English tree directly, as the 2.0 Aroania code did.
+    FILE *englishMarker = FileSystem::FopenUTF8("english/msg1.dat", "rb");
+    if (englishMarker != NULL)
     {
-        TTF_SetFontStyle(g_Font, TTF_STYLE_BOLD);
-
-        FILE *englishFontFile = FileSystem::FopenUTF8(TH_ENGLISH_FONT_FILENAME, "rb");
-        if (englishFontFile != NULL)
+        std::fclose(englishMarker);
+        if ((g_EnglishFont = TTF_OpenFont(TH_PRIMARY_FONT_FILENAME, ENGLISH_FONT_PIXEL_SIZE)) == NULL)
         {
-            std::fclose(englishFontFile);
-            g_EnglishFont = TTF_OpenFont(TH_ENGLISH_FONT_FILENAME, 10);
-            if (g_EnglishFont != NULL)
-            {
-                TTF_SetFontStyle(g_EnglishFont, TTF_STYLE_BOLD);
-            }
+            g_EnglishFont = TTF_OpenFont(TH_FALLBACK_FONT_FILENAME, ENGLISH_FONT_PIXEL_SIZE);
+        }
+        if (g_EnglishFont != NULL)
+        {
+            TTF_SetFontStyle(g_EnglishFont, TTF_STYLE_BOLD);
         }
     }
 
@@ -263,18 +247,13 @@ void TextHelper::RenderTextToTexture(i32 xPos, i32 yPos, i32 spriteWidth, i32 sp
     }
 
     TTF_Font *renderFont = g_Font;
-    if (g_EnglishFont != NULL && IsAsciiText(convertedText))
-    {
-        renderFont = g_EnglishFont;
-    }
 
     TTF_SetFontSize(renderFont, fontHeight * 2);
 
     finalCopySrc.x = 0;
     finalCopySrc.y = 0;
     finalCopySrc.w = spriteWidth * 2 - 2;
-    // Include the full descender box.  Aroania's 20 px line is taller than the
-    // old 18 px window, which cut the bottom off every character.
+    // Include the full descender box so the bottom of each glyph is not cut off.
     finalCopySrc.h = fontHeight * 2 + 8;
 
     SDL_FillRect(g_TextBufferSurface, &finalCopySrc, 0);
@@ -360,6 +339,224 @@ void TextHelper::RenderTextToTexture(i32 xPos, i32 yPos, i32 spriteWidth, i32 sp
     SDL_FreeSurface(textureSurface);
 
     return;
+}
+
+bool TextHelper::EnglishTextAvailable()
+{
+    return g_EnglishFont != NULL;
+}
+
+// English renderer ported from the TH08 H700 port (TextHelper::RenderEnglishTextToTexture):
+// bold 26 px glyphs drawn at 2x with a 4-direction black outline, optional horizontal
+// compression (dialogue uses 0.72), automatic squeeze when a line is wider than the slot,
+// left/centre/right alignment, and the painted glyph box scaled to fit the slot's rows so
+// nothing is clipped vertically. The original TH06 colour gradient is kept.
+bool TextHelper::RenderEnglishTextToTexture(i32 xPos, i32 yPos, i32 spriteWidth, ZunColor textColor,
+                                            ZunColor shadowColor, const char *string, i32 align,
+                                            f32 horizontalScale, TextureData *outTexture)
+{
+    const i32 slotRows = 16;
+    const i32 topPad = 4;
+    const i32 bottomPad = 8;
+
+    if (g_EnglishFont == NULL || outTexture == NULL || spriteWidth <= 0)
+    {
+        return false;
+    }
+    if (string == NULL)
+    {
+        string = "";
+    }
+    if (xPos < 0)
+    {
+        xPos = 0;
+    }
+    if (xPos >= spriteWidth)
+    {
+        xPos = spriteWidth - 1;
+    }
+
+    char *utf8 = NULL;
+    const char *text = string;
+    if (!isUTF8Encoded(string))
+    {
+        utf8 = sjis2utf8(string);
+        if (utf8 != NULL)
+        {
+            text = utf8;
+        }
+    }
+
+    SDL_Surface *textSurf = NULL;
+    if (text[0] != '\0')
+    {
+        SDL_Color white = {255, 255, 255, 255};
+        textSurf = TTF_RenderUTF8_Blended(g_EnglishFont, text, white);
+    }
+    free(utf8);
+
+    // Fit the line into the space between xPos and the right edge of the slot.
+    const i32 available = spriteWidth - xPos;
+    const i32 textWidth = textSurf != NULL ? textSurf->w : 0;
+    f32 hscale = horizontalScale > 0.0f ? horizontalScale : 1.0f;
+    if (textWidth > 0)
+    {
+        const f32 preferred = (f32)textWidth * hscale * 0.5f + 4.0f;
+        if (preferred > (f32)available)
+        {
+            hscale = (f32)(available - 4) * 2.0f / (f32)textWidth;
+            if (hscale < 0.05f)
+            {
+                hscale = 0.05f;
+            }
+        }
+    }
+    const f32 finalWidth = textWidth > 0 ? (f32)textWidth * hscale * 0.5f + 4.0f : 0.0f;
+    f32 offsetPx = (f32)xPos;
+    if (align == 1)
+    {
+        offsetPx += ((f32)available - finalWidth) * 0.5f;
+    }
+    else if (align == 2)
+    {
+        offsetPx += (f32)available - finalWidth;
+    }
+    if (offsetPx < (f32)xPos)
+    {
+        offsetPx = (f32)xPos;
+    }
+
+    i32 dWidth = (i32)ceilf((f32)spriteWidth * 2.0f / hscale);
+    dWidth = std::clamp(dWidth, 1, 2048);
+    i32 dHeight = (textSurf != NULL ? textSurf->h : 0) + topPad + bottomPad;
+    dHeight = std::clamp(dHeight, slotRows * 2, 128);
+
+    SDL_Surface *buffer = SDL_CreateRGBSurfaceWithFormat(0, dWidth, dHeight, 32, SDL_PIXELFORMAT_RGBA32);
+    if (buffer == NULL)
+    {
+        if (textSurf != NULL)
+        {
+            SDL_FreeSurface(textSurf);
+        }
+        return false;
+    }
+    SDL_FillRect(buffer, NULL, 0);
+
+    if (textSurf != NULL)
+    {
+        SDL_SetSurfaceBlendMode(textSurf, SDL_BLENDMODE_BLEND);
+        const i32 xBasePx = (i32)lroundf(offsetPx * 2.0f / hscale);
+        SDL_Rect dstRect;
+
+        // Same outline as TH08: a full outline, or a thinner one for text the original
+        // drew without a shadow (COLOR_WHITE shadow).
+        static const i32 dxFull[4] = {4, 0, 2, 2};
+        static const i32 dyFull[4] = {2, 2, 0, 4};
+        static const i32 dxThin[4] = {3, 1, 2, 2};
+        static const i32 dyThin[4] = {2, 2, 1, 3};
+        const bool thin = shadowColor == COLOR_WHITE;
+        SDL_SetSurfaceColorMod(textSurf, 0, 0, 0);
+        for (i32 i = 0; i < 4; i++)
+        {
+            dstRect.x = xBasePx + (thin ? dxThin[i] : dxFull[i]);
+            dstRect.y = topPad + (thin ? dyThin[i] : dyFull[i]);
+            dstRect.w = textSurf->w;
+            dstRect.h = textSurf->h;
+            SDL_BlitSurface(textSurf, NULL, buffer, &dstRect);
+        }
+
+        SDL_SetSurfaceColorMod(textSurf, textColor & 0xFF, (textColor >> 8) & 0xFF, (textColor >> 16) & 0xFF);
+        dstRect.x = xBasePx + 2;
+        dstRect.y = topPad;
+        dstRect.w = textSurf->w;
+        dstRect.h = textSurf->h;
+        SDL_BlitSurface(textSurf, NULL, buffer, &dstRect);
+        SDL_FreeSurface(textSurf);
+    }
+
+    // Find the painted glyph box and centre it in the source window so the whole
+    // glyph (including descenders and outline) is scaled into the slot.
+    i32 bboxTop = dHeight;
+    i32 bboxBottom = -1;
+    SDL_LockSurface(buffer);
+    {
+        u8 *pixels = (u8 *)buffer->pixels;
+        for (i32 y = 0; y < dHeight; y++)
+        {
+            const u8 *row = pixels + y * buffer->pitch;
+            for (i32 x = 0; x < dWidth; x++)
+            {
+                if (row[x * 4 + 3] != 0)
+                {
+                    bboxTop = std::min(bboxTop, y);
+                    bboxBottom = std::max(bboxBottom, y);
+                    break;
+                }
+            }
+        }
+
+        // Original TH06 gradient (see InvertAlpha), applied over the painted area.
+        const i32 gradientArea = dWidth * dHeight;
+        u8 *p = pixels;
+        for (i32 i = 0; i < gradientArea; i++, p += 4)
+        {
+            if (p[3])
+            {
+                p[0] = p[0] - p[0] * i / gradientArea / 2;
+                p[1] = p[1] - p[1] * i / gradientArea / 2;
+                p[2] = p[2] - p[2] * i / gradientArea / 4;
+            }
+        }
+    }
+    SDL_UnlockSurface(buffer);
+
+    i32 srcHeight = slotRows * 2;
+    i32 srcY;
+    if (bboxBottom >= bboxTop)
+    {
+        srcHeight = std::max(srcHeight, bboxBottom - bboxTop + 1);
+        srcY = (bboxTop + bboxBottom + 1) / 2 - srcHeight / 2;
+    }
+    else
+    {
+        srcY = (dHeight - srcHeight) / 2;
+    }
+    srcHeight = std::min(srcHeight, dHeight);
+    srcY = std::clamp(srcY, 0, dHeight - srcHeight);
+
+    if (!outTexture->textureData || outTexture->format != TEX_FMT_A8R8G8B8)
+    {
+        free(outTexture->textureData);
+        outTexture->textureData = (u8 *)malloc(outTexture->width * outTexture->height * 4);
+        memset(outTexture->textureData, 0, outTexture->width * outTexture->height * 4);
+    }
+    outTexture->format = TEX_FMT_A8R8G8B8;
+
+    SDL_Surface *textureSurface = SDL_CreateRGBSurfaceWithFormatFrom(
+        outTexture->textureData, outTexture->width, outTexture->height, SDL_BITSPERPIXEL(SDL_PIXELFORMAT_RGBA32),
+        outTexture->width * SDL_BYTESPERPIXEL(SDL_PIXELFORMAT_RGBA32), SDL_PIXELFORMAT_RGBA32);
+
+    SDL_Rect srcRect = {0, srcY, dWidth, srcHeight};
+    SDL_Rect dstRect = {0, yPos, std::min(spriteWidth, (i32)outTexture->width), slotRows};
+    if (dstRect.y + dstRect.h > (i32)outTexture->height)
+    {
+        dstRect.h = (i32)outTexture->height - dstRect.y;
+    }
+    if (textureSurface != NULL && dstRect.w > 0 && dstRect.h > 0 &&
+        SDL_SoftStretchLinear(buffer, &srcRect, textureSurface, &dstRect) < 0)
+    {
+        SDL_Log("SDL_SoftStretchLinear failed! Error: %s", SDL_GetError());
+    }
+    SDL_FreeSurface(buffer);
+
+    g_AnmManager->SetCurrentTexture(outTexture->handle);
+    g_GfxBackend->SetTextureImage(outTexture->width, outTexture->height, PIXEL_RGBA, PIXEL_UNSIGNED_BYTE,
+                                  outTexture->textureData);
+    if (textureSurface != NULL)
+    {
+        SDL_FreeSurface(textureSurface);
+    }
+    return true;
 }
 
 // Extended to free all globals for text helper

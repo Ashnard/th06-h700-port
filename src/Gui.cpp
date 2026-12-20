@@ -519,7 +519,7 @@ void GuiImpl::MsgRead(i32 msgIdx)
     this->msg.currentInstr = this->msg.instrs[msgIdx];
     this->msg.dialogueLines[0].anmFileIndex = -1;
     this->msg.dialogueLines[1].anmFileIndex = -1;
-    this->msg.fontSize = FileSystem::EnglishActive() ? 10 : 15;
+    this->msg.fontSize = 15;
     this->msg.textColorsA[0] = COLOR_RGB(COLOR_GUI_1);
     this->msg.textColorsA[1] = COLOR_RGB(COLOR_GUI_2);
     this->msg.textColorsB[0] = 0;
@@ -585,9 +585,9 @@ ZunResult GuiImpl::RunMsg()
                                                  0x702 + args->text.textLine);
             this->msg.dialogueLines[args->text.textLine].fontWidth =
                 this->msg.dialogueLines[args->text.textLine].fontHeight = this->msg.fontSize;
-            g_AnmManager->DrawVmTextFmt(&this->msg.dialogueLines[args->text.textLine],
-                                        this->msg.textColorsA[args->text.textColor],
-                                        this->msg.textColorsB[args->text.textColor], args->text.text);
+            g_AnmManager->DrawDialogueText(&this->msg.dialogueLines[args->text.textLine],
+                                           this->msg.textColorsA[args->text.textColor],
+                                           this->msg.textColorsB[args->text.textColor], "%s", args->text.text);
             this->msg.framesElapsedDuringPause = 0;
             break;
         case MSG_OPCODE_WAIT:

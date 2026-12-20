@@ -379,6 +379,7 @@ struct AnmManager
     void DrawStringFormat(AnmVm *vm, ZunColor textColor, ZunColor shadowColor, const char *fmt, ...);
     void DrawStringFormat2(AnmVm *vm, ZunColor textColor, ZunColor shadowColor, const char *fmt, ...);
     void DrawVmTextFmt(AnmVm *vm, ZunColor textColor, ZunColor shadowColor, const char *fmt, ...);
+    void DrawDialogueText(AnmVm *vm, ZunColor textColor, ZunColor shadowColor, const char *fmt, ...);
     ZunResult DrawNoRotation(const AnmVm *vm);
     ZunResult DrawOrthographic(const AnmVm *vm, bool roundToPixel);
     ZunResult DrawFacingCamera(const AnmVm *vm);
