@@ -220,7 +220,9 @@ Create `releases/th06-<version>/` containing:
     libraries.
 - Local-only internal test packages: `th06-nextui-test.zip`,
   `th06-muos-test.zip` — include game DATs, BGM WAVs and MS Gothic for local
-  tests only with `DO NOT REDISTRIBUTE` warnings. Never publish.
+  tests only with `DO NOT REDISTRIBUTE` warnings. Keep them **outside**
+  `releases/` (outside the release/upload tree); never publish or put them in a
+  release folder.
 - `th06-<version>-source.tar.gz`: `git archive` of the release/documentation
   commit, no game data, original `.exe`, generated `english/` tree or build
   products.
@@ -240,6 +242,8 @@ Verification checklist:
       commit, metadata (`port.json`, `gameinfo.xml`), README warnings and
       `SHA256SUMS.txt` are valid; `VERSION` and 640×480 `screenshot.jpg` are
       present.
+- [ ] Release folder contains no `*-test.zip` local-only packages and no
+      original game data/exe/BGM/MS Gothic; test packages live outside `releases/`.
 - [ ] All earlier release folders (`th06-1.0/` etc.) remain unchanged and match
       their own `SHA256SUMS.txt`.
 - [ ] Repository working tree is clean at the expected commit; tag `v2.0` and
