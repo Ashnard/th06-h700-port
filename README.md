@@ -84,3 +84,6 @@ rebuild is needed and no thcrap runtime is required. Bundled fonts are Aroania
 - Fonts: Aroania (free-use notice in `Aroania-LICENSE.txt`) and Noto Sans JP
   (SIL OFL 1.1, `NotoSansJP-LICENSE.txt`). Bundled runtime libraries retain
   their own licenses.
+---
+
+*AI disclosure: Parts of this H700 port's code, documentation, and release packaging were developed with assistance from AI coding agents under maintainer review and testing.*
