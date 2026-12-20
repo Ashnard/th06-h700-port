@@ -26,6 +26,41 @@ month display and result-screen completion progress by difficulty).
 * Backends value-initialise their objects so failed window/renderer creation cannot delete garbage.
 * SDL 2.0.20 compatibility for `SDL_FLOATWORDORDER` (added in 2.0.22).
 
+## Target devices and toolchain
+
+The H700 family is Allwinner H700 (4× Cortex-A53 up to 1.5 GHz, Mali-G31 MP2,
+1 GB LPDDR4). Panel classes are 640×480 (RG28XX, RG35XX H/Plus/SP, RG40XX H/V),
+720×480 (RG34XX, RG34XX SP) and 720×720 (RG CubeXX). Build release binaries with
+Ubuntu 20.04/22.04: this keeps the required symbol floor at `GLIBC_2.34` (Ubuntu 24.04
+raises it to `GLIBC_2.38`). Release builds compile out `utils::DebugPrint` and backend
+diagnostics; build a Debug binary (`-DDEBUG`) when bringing up a renderer or device.
+
+## Music loop notes
+
+TH06 stores its WAV loop points inside `紅魔郷MD.DAT`, not in `bgm/`: the archive holds
+17 `th06_XX.pos` entries (8 bytes each: `<loopStart sample>.4b <loopEnd sample>.4b`),
+the 17 MIDI files, `musiccmt.txt` and `ver0102.dat`. Port commit `b382b75` makes
+`SoundPlayer::LoadPos` try the PBG3 archive entry first (`FileSystem::OpenPath(path, 0)`),
+fall back to an extracted external `bgm/th06_XX.pos` (`OpenPath(path, 1)`), and only
+fall back to whole-file looping if neither exists. Previously only external files were
+tried, so the archive `.pos` entries were ignored and tracks looped the whole WAV from
+sample 0.
+
+Verified under the software renderer with the real data:
+
+```text
+BGM loop bgm/th06_01.pos: 264615..2611365 of 2801664
+```
+
+This is the authored intro/loop range, not the whole track. The fix is included in all
+TH06 1.0 and 2.0 packages/source archives (contained in tags `v1.0` and `v2.0`). On H700
+there is no General MIDI synth, so MIDI output is silent; select WAV BGM in the in-game
+Options menu. TH07 is not affected: its loop metadata is `bgm/thbgm.fmt` inside
+`th07.dat` (`introLength`/`totalLength` per track), not `.pos` files.
+
+From the workspace root, `tools/build_th06_en_aarch64.sh` wraps this build inside an
+Ubuntu 22.04 Docker container.
+
 ## Prerequisites
 
 An aarch64 Ubuntu 20.04/22.04 environment (native, chroot, or `docker run --platform linux/arm64`)
