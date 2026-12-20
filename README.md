@@ -5,6 +5,8 @@ H700 handheld port (`english` branch, release 2.0) for Anbernic H700 devices
 ES port with an optional native Touhou Patch Center English translation layer
 (no thcrap runtime).
 
+![Touhou 6: the Embodiment of Scarlet Devil running on H700 in English](screenshots/h700-english.jpg)
+
 ## What you need to bring
 
 - Your own Japanese **Touhou 6 v1.02h** game data. Copy these six files into the
