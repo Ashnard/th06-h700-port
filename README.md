@@ -1,9 +1,11 @@
 # Touhou 6: the Embodiment of Scarlet Devil — H700 port
 
-H700 handheld port (`english` branch, release 2.0) for Anbernic H700 devices
+H700 handheld port (`english` branch, release 2.1) for Anbernic H700 devices
 (RG35XX H and related 640×480 H700 models). It is a native aarch64 SDL2/OpenGL
 ES port with an optional native Touhou Patch Center English translation layer
-(no thcrap runtime).
+(no thcrap runtime). Release 2.1 fixes the hiscore/name-entry and replay name
+overflow crashes and switches English text to the TH07/TH08-style bold 26 px
+Noto/MS Gothic renderer.
 
 ![Touhou 6: the Embodiment of Scarlet Devil running on H700 in English](screenshots/h700-english.jpg)
 
@@ -45,9 +47,11 @@ ES port with an optional native Touhou Patch Center English translation layer
 
 English is enabled by the bundled `english/` folder in the clean package. Delete
 or rename `th06/english/` to play with the original Japanese text/resources; no
-rebuild is needed and no thcrap runtime is required. Bundled fonts are Aroania
-(English) and Noto Sans JP (Japanese fallback). Keep the licence notices in
-`th06/licenses/` when redistributing.
+rebuild is needed and no thcrap runtime is required. English text uses the same
+TH07/TH08-style renderer as the other H700 ports: bold 26 px glyphs from the
+bundled Noto Sans JP (`NotoSansJP-Regular.ttf`), or MS Gothic when you supply
+`msgothic.ttc`, with outline, auto-fit and 0.72x dialogue compression. Keep the
+licence notices in `th06/licenses/` when redistributing.
 
 ## Controls
 
@@ -67,7 +71,7 @@ rebuild is needed and no thcrap runtime is required. Bundled fonts are Aroania
 - [RELEASE.md](RELEASE.md) — release notes and changelog
 - [PROGRESS.md](PROGRESS.md) — validation history and known limitations
 - [BUILDING.md](BUILDING.md) — build and toolchain steps
-- [ENGLISH.md](ENGLISH.md) — English translation layer and generator
+- [ENGLISH.md](ENGLISH.md) — English translation layer, text renderer and generator
 
 ## Credits and license
 
@@ -81,9 +85,9 @@ rebuild is needed and no thcrap runtime is required. Bundled fonts are Aroania
 - English translation and translated images: Touhou Patch Center `thpatch/lang_en`
   contributors, CC BY-SA 4.0; see [ENGLISH.md](ENGLISH.md),
   `TH06-English-NOTICE.txt` and `TH06-English-CC-BY-SA-4.0.txt`.
-- Fonts: Aroania (free-use notice in `Aroania-LICENSE.txt`) and Noto Sans JP
-  (SIL OFL 1.1, `NotoSansJP-LICENSE.txt`). Bundled runtime libraries retain
-  their own licenses.
+- Fonts: Noto Sans JP (SIL OFL 1.1, `NotoSansJP-LICENSE.txt`); an optional
+  `msgothic.ttc` supplied by the user takes priority. Bundled runtime libraries
+  retain their own licenses.
 ---
 
 *AI disclosure: Parts of this H700 port's code, documentation, and release packaging were developed with assistance from AI coding agents under maintainer review and testing.*

@@ -21,6 +21,9 @@ disables the translation; no rebuild is needed.
 
 ## Generating the override tree
 
+Release 2.1 renders English text with the same TH07/TH08-style bold 26 px MS Gothic/Noto
+Sans JP renderer used by the other H700 ports; Aroania is no longer used or shipped.
+
 The English text is the THPatch `lang_en` patch (the same data thcrap applies at
 runtime). The generator extracts the Japanese `msg*.dat` files from the user's DATs,
 applies the patch's JSON diffs, and copies the English image overrides:
@@ -36,9 +39,8 @@ python3 tools/th06_english.py \
 `english/` tree is git-ignored and is not committed to the source repository or included
 in source archives. Release packages ship a pre-generated copy of this tree; anyone
 redistributing it must keep the attribution and licence files from `licenses/`
-(`TH06-English-NOTICE.txt`, `TH06-English-CC-BY-SA-4.0.txt` and
-`Aroania-LICENSE.txt`) together with the generated files. See "Credits and licensing"
-below.
+(`TH06-English-NOTICE.txt` and `TH06-English-CC-BY-SA-4.0.txt`) together with the
+generated files. See "Credits and licensing" below.
 
 ## Status
 
@@ -54,13 +56,14 @@ below.
   English glyphs and panels.
 - **Enemy spell names:** `spells.dat` is generated from `lang_en/th06/spells.js`. The
   port maps the ECL `spellcardId` to the English name for the boss bar and result record.
-- **Dialogue fit:** when `english/` is active, the message font drops from 15 to 10 so
-  the longest THPatch lines fit the original 256-wide text sprite without clipping.
-- **English font:** if `english/msg1.dat` and `Aroania.ttf` are present, ASCII text is
-  drawn with THPatch's Aroania font in synthetic bold; strings containing Japanese use
-  a bold MS Gothic/Noto fallback because Aroania has no Japanese glyphs. Removing
-  `english/` restores the normal Japanese fonts. The text blit copies the full
-  `fontHeight * 2 + 8` glyph box so descenders are not clipped.
+- **English text renderer (2.1):** when `english/` is active, text is drawn with the
+  same TH07/TH08-style renderer as the other H700 ports: bold 26 px glyphs from
+  `msgothic.ttc` when supplied, otherwise the bundled `NotoSansJP-Regular.ttf`, with
+  full outline, auto-fit, alignment and 0.72x horizontal dialogue compression.
+  `AnmManager::DrawDialogueText` handles the message boxes; other formatted UI text
+  uses the same renderer through `DrawVmTextFmt`, `DrawStringFormat` and
+  `DrawStringFormat2`. Removing `english/` restores the original 15 px Japanese text
+  path. The renderer copies the full painted glyph box so descenders are not clipped.
 - **Endings (`end*.end`) are not generated yet.** They use a different line/`@` format
   and the TH06 ending diff; this is the next piece.
 - The dialogue line-1 updates are now translated through the box grouping; the only
@@ -89,14 +92,14 @@ usable but the original Japanese masks will clip the English images.
   `spells.dat`, and `*_a.png` alpha masks are generated from the PNG alpha channels.
 - `msg` format and patch semantics: [thcrap](https://github.com/thpatch/thcrap)
   (`thcrap_tsa/src/th06_msg.cpp`, `base_tsa/th06.js`).
-- Aroania typeface: George Douros (Unicode Fonts for Ancient Scripts), distributed
-  with THPatch `nmlgc/script_latin`; the author's notice makes the fonts free for any
-  use. The notice text ships as `Aroania-LICENSE.txt` in the release packages.
+- Noto Sans JP Regular: SIL Open Font License 1.1 (`NotoSansJP-LICENSE.txt`,
+  `NotoSansJP-OFL.txt` in release packages). It is bundled for both Japanese fallback
+  and the 2.1 English text renderer; an optional user-supplied `msgothic.ttc` takes
+  priority. Aroania is not used or shipped from 2.1 onward.
 - The port code remains GPL-3.0; the translation assets keep their own upstream
   licence/attribution. The source archive contains no game data and no generated
   translation tree; release packages include the pre-generated tree with the notices
-  in `licenses/` (`TH06-English-NOTICE.txt`, `TH06-English-CC-BY-SA-4.0.txt`,
-  `Aroania-LICENSE.txt`).
+  in `licenses/` (`TH06-English-NOTICE.txt` and `TH06-English-CC-BY-SA-4.0.txt`).
 
 ## Testing
 
