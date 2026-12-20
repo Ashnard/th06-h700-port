@@ -53,7 +53,7 @@ done
 commit=${PORT_COMMIT:-$(git -C "$SRC" rev-parse --short HEAD 2>/dev/null || echo unknown)}
 cat > "$LIC/SOURCE.txt" <<EOF
 th06 portable branch: https://github.com/GensokyoClub/th06/tree/portable
-Base commit: 9719f2f9c45b42de81e892289096135dc153699a
+Base commit: 6fb05f03c6b9b293f8d9e09565c2f60c0598a179
 H700 port branch: h700-port ($commit)
 Build: see BUILDING.md in this directory.
 The game data, music, MS Gothic and gm.dls are not distributed; supply your own.
