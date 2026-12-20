@@ -727,7 +727,7 @@ i32 ResultScreen::HandleResultKeyboard()
         {
             sprite->pendingInterrupt = 2;
         }
-        std::strcpy(this->replayName, this->hscr.name);
+        std::snprintf(this->replayName, sizeof(this->replayName), "%s", this->hscr.name);
     }
     return 0;
 }
@@ -1998,7 +1998,7 @@ ChainCallbackResult ResultScreen::OnDraw(ResultScreen *resultScreen)
             }
             if (resultScreen->resultScreenState == RESULT_SCREEN_STATE_WRITING_REPLAY_NAME)
             {
-                g_AsciiManager.AddFormatText(&spritePos, "No.%.2d %8s %8s %7s %9d", row + 1, &resultScreen->replayName,
+                g_AsciiManager.AddFormatText(&spritePos, "No.%.2d %8.8s %8s %7s %9d", row + 1, resultScreen->replayName,
                                              resultScreen->defaultReplay.date,
                                              g_ShortCharacterList2[g_GameManager.CharacterShotType()],
                                              resultScreen->defaultReplay.score);
@@ -2018,7 +2018,7 @@ ChainCallbackResult ResultScreen::OnDraw(ResultScreen *resultScreen)
             }
             else
             {
-                g_AsciiManager.AddFormatText(&spritePos, "No.%.2d %8s %8s %7s %9d", row + 1,
+                g_AsciiManager.AddFormatText(&spritePos, "No.%.2d %8.8s %8s %7s %9d", row + 1,
                                              resultScreen->replays[row].name, resultScreen->replays[row].date,
                                              g_ShortCharacterList2[resultScreen->replays[row].shottypeChara],
                                              resultScreen->replays[row].score);

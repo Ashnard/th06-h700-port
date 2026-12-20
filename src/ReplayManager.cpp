@@ -410,7 +410,8 @@ void ReplayManager::SaveReplay(const char *replayPath, char *replayName)
                 replayCopy.slowdownRate2 = replayCopy.slowdownRate + 1.12f;
                 replayCopy.slowdownRate3 = replayCopy.slowdownRate + 2.34f;
                 mgr->replayData->stageReplayData[g_GameManager.currentStage - 1]->score = g_GameManager.score;
-                std::strcpy(replayCopy.name, replayName);
+                // name is a fixed 8-byte field with no room for a terminator; copy at most 8 bytes
+                std::strncpy(replayCopy.name, replayName, sizeof(replayCopy.name));
                 std::sprintf(replayCopy.date, "%02i/%02i/%02i", tm->tm_mon + 1, tm->tm_mday, tm->tm_year % 100);
                 replayCopy.key = g_Rng.GetRandomU16InRange(128) + 64;
                 replayCopy.rngValue3 = g_Rng.GetRandomU16InRange(256);

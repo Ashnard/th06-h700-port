@@ -225,7 +225,8 @@ struct ResultScreen
     i32 lastSpellcardSelected;
     i32 diffSelected;
     i32 cheatCodeStep;
-    char replayName[8];
+    // 8 name characters + NUL terminator (the original 8-byte buffer overflowed on every copy)
+    char replayName[9];
     i32 unk_3c;
     AnmVm unk_40[38];
     AnmVm unk_28a0[16];
