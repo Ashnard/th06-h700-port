@@ -13,8 +13,8 @@ an `english/` directory (see the `english` branch).  This tool:
 
 The generated tree is git-ignored and is not part of the source archive. Release
 packages that ship a pre-generated copy must include the THPatch lang_en CC BY-SA 4.0
-attribution/licence text and the Aroania notice (see ENGLISH.md and the release
-packages' licenses/ directory).
+attribution/licence texts (see ENGLISH.md and the release packages' licenses/
+directory).
 """
 
 import argparse

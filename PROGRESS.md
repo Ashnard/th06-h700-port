@@ -2,23 +2,24 @@
 
 ## Current status
 
-- **Current release:** 2.0 English in workspace `releases/th06-2.0/`; earlier
-  `releases/th06-1.0/` remains the unchanged Japanese 1.0 baseline.
-- **Repository:** branch `english`; annotated tag `v2.0` at code commit
-  `441d3a4e5e56be3baec986b1200f1dc569c957e9`; `h700-port` tag `v1.0` is the
-  frozen Japanese baseline. Source archive `th06-2.0-source.tar.gz` is from
-  `english` at `7ed462897e356e5c77539feb5693a5bb8fe439c5` (v2.0 + docs/licensing
-  + upstream portable PR #542); later branch commits are documentation-only.
-- **Binary:** `th06.aarch64`, 2,107,936 bytes, ELF64 AArch64 PIE, max
-  `GLIBC_2.34`, SHA-256 prefix `2940764d7af951ee` (full hash in release README
-  and `SHA256SUMS.txt`). All four 2.0 packages carry the same binary and the
-  same 54-file `english/` tree.
+- **Current release:** 2.1 English in workspace `releases/th06-2.1/`; earlier
+  `releases/th06-2.0/` and `releases/th06-1.0/` remain unchanged.
+- **Repository:** branch `english`; annotated tag `v2.1`
+  (`91aaa1aee9377a8bf968d165707f9e2bb740af67`, code commit
+  `2df0cc6ab6442571edccd82b9612ff4ec5cdd663`); `h700-port` tag `v1.0` is the
+  frozen Japanese baseline. Source archive `th06-2.1-source.tar.gz` is from
+  `english` at the release documentation commit following tag `v2.1`.
+- **Binary:** `th06.aarch64`, 2,108,840 bytes, ELF64 AArch64 PIE, max
+  `GLIBC_2.34`, SHA-256
+  `e1d03072c7ab580d4d989aaf13daec61593605d9562201673de8e51b3db7f510`.
+  Both 2.1 packages carry the same binary and the same 54-file `english/` tree.
 - **Validation:** 1.0 Japanese baseline was hardware-validated; the 2.0 English
-  release is rebuilt with the upstream PR #542 fixes and packaged in clean
-  NextUI/muOS and local-only test packages. The muOS/Knulli 2.0 package is not
-  device-validated in this workspace.
+  release was rebuilt with the upstream PR #542 fixes and packaged in clean
+  NextUI/muOS packages. The 2.1 H700 binary (font renderer plus hiscore/replay
+  name overflow fixes) was tested and confirmed working by the maintainer. The
+  muOS/Knulli 2.1 package is not device-validated in this workspace.
 
-## Implemented features (2.0 and retained 1.0 work)
+## Implemented features (2.1, 2.0 and retained 1.0 work)
 
 - Native H700 aarch64 SDL2/OpenGL port with 4:3 letterboxing and GLES2-safe
   NPOT texture wrapping; Back/Start/Guide clean-exit handling that saves the
@@ -28,12 +29,19 @@
   `msg1.dat`..`msg7.dat`, menus/UI images, endings format not yet generated,
   `spells.dat` with 64 enemy spell names). Removing `english/` restores
   Japanese behavior.
-- TH06 English details: patched dialogue box grouping (line-1 updates stay in
-  the English box across later timestamps/non-text opcodes), generated
-  `*_a.png` alpha masks for UI/texture overrides, Aroania bold English text
-  with MS Gothic/Noto fallback for Japanese symbols, full glyph-box copy to
-  avoid descender clipping, dialogue font scaling to fit the 256-wide sprite,
-  CP932 output with display-tag reduction.
+- 2.1 English text renderer: same TH07/TH08-style bold 26 px MS Gothic/Noto
+  Sans JP renderer as the other H700 ports, with full outline, auto-fit,
+  alignment, 0.72x horizontal dialogue compression and a full glyph-box copy
+  to avoid descender clipping. Aroania is no longer used or shipped; the
+  Japanese path remains unchanged.
+- 2.1 crash fixes: `ResultScreen::replayName` widened to 9 bytes and copied
+  with `snprintf`; `ReplayManager::SaveReplay` copies at most 8 bytes into the
+  fixed 8-byte `ReplayHeader::name` (file format unchanged); replay list name
+  display is bounded with `%8.8s`.
+- TH06 English details retained from 2.0: patched dialogue box grouping
+  (line-1 updates stay in the English box across later timestamps/non-text
+  opcodes), generated `*_a.png` alpha masks for UI/texture overrides, CP932
+  output with display-tag reduction.
 - Retained 1.0 fixes: WAV loop tables read from `紅魔郷MD.DAT` (external
   `bgm/*.pos` optional), stereo BGM with 1024-sample device buffer / 2048-frame
   queue and 2x gain/clamping; audio teardown fix; clean shutdown/config save.
@@ -46,7 +54,8 @@
 | Release | Status | Notes |
 |---|---|---|
 | `th06-1.0` | Japanese baseline; hardware-validated | Release folder remains unchanged. |
-| `th06-2.0` | Current English release | Native THPatch English translation, alpha masks, 64 spell names, Aroania/Noto, upstream PR #542 fixes; clean NextUI/muOS packages + local test packages; muOS/Knulli not device-validated. |
+| `th06-2.0` | Superseded English release | Native THPatch English translation, alpha masks, 64 spell names, Aroania/Noto, upstream PR #542 fixes; clean NextUI/muOS packages; muOS/Knulli not device-validated. Folder remains unchanged. |
+| `th06-2.1` | Current English release; H700 binary tested working | Adds the TH07/TH08-style bold 26 px MS Gothic/Noto English renderer (Aroania removed) and fixes hiscore/name-entry and replay name overflow crashes. Maintainer confirmed the H700 binary works; muOS/Knulli not device-validated. |
 
 ## Known limitations / backlog
 
@@ -56,7 +65,7 @@
 - Title-screen ring/subtitle layout is the original composition.
 - A remaining coverage pass should compare untranslated `msg` slots against
   THPatch (only intentional non-ASCII hard-line symbols should remain).
-- muOS/Knulli 2.0 has not been device-validated; clean packages require the
+- muOS/Knulli 2.1 has not been device-validated; clean packages require the
   user's own Japanese v1.02h DATs and do not include game data/BGM/MS Gothic.
 
 ## Release workflow after validation

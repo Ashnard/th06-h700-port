@@ -314,4 +314,3 @@
 #define TH_FONT_NAME "ＭＳ ゴシック"
 #define TH_PRIMARY_FONT_FILENAME "msgothic.ttc"
 #define TH_FALLBACK_FONT_FILENAME "NotoSansJP-Regular.ttf"
-#define TH_ENGLISH_FONT_FILENAME "Aroania.ttf"

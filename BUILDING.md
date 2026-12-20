@@ -5,7 +5,10 @@ port branch going forward (English 2.0 and later); `h700-port` at tag `v1.0` is 
 Japanese 1.0 baseline. The upstream portable branch is the base.
 
 The current `english` branch also includes upstream portable fixes from PR #542 (replay date
-month display and result-screen completion progress by difficulty).
+month display and result-screen completion progress by difficulty). Release 2.1 adds the
+TH07/TH08-style bold 26 px English text renderer (bundled Noto Sans JP, or optional MS Gothic),
+fixes the hiscore/name-entry and replay name overflow crashes, and removes the obsolete Aroania
+font from the packages.
 
 ## What changed from upstream
 
@@ -53,7 +56,7 @@ BGM loop bgm/th06_01.pos: 264615..2611365 of 2801664
 ```
 
 This is the authored intro/loop range, not the whole track. The fix is included in all
-TH06 1.0 and 2.0 packages/source archives (contained in tags `v1.0` and `v2.0`). On H700
+TH06 1.0, 2.0 and 2.1 packages/source archives (contained in tags `v1.0`, `v2.0` and `v2.1`). On H700
 there is no General MIDI synth, so MIDI output is silent; select WAV BGM in the in-game
 Options menu. TH07 is not affected: its loop metadata is `bgm/thbgm.fmt` inside
 `th07.dat` (`introLength`/`totalLength` per track), not `.pos` files.
@@ -115,7 +118,9 @@ python3 tools/fetch_font.py
 
 Downloads Noto Sans JP Regular (SIL OFL 1.1) as `NotoSansJP-Regular.ttf` and the OFL licence.
 The file is an OTF container under the `.ttf` name the engine expects; FreeType detects it by header.
-`msgothic.ttc` remains optional and takes priority when present.
+`msgothic.ttc` remains optional and takes priority when present. From 2.1 onward, English text
+uses this same 26 px bold MS Gothic/Noto renderer as TH07/TH08; `Aroania.ttf` is no longer needed
+or shipped.
 
 ## 3. Build the game
 

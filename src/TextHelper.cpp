@@ -63,8 +63,8 @@ ZunResult TextHelper::CreateTextBuffer()
         return ZUN_ERROR;
     }
 
-    // FileSystem::EnglishActive() only turns true after the first override is loaded, so
-    // detect the English tree directly, as the 2.0 Aroania code did.
+    // FileSystem::EnglishActive() only turns true after the first override is loaded,
+    // so detect the English tree directly.
     FILE *englishMarker = FileSystem::FopenUTF8("english/msg1.dat", "rb");
     if (englishMarker != NULL)
     {

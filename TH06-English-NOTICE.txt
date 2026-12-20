@@ -1,9 +1,9 @@
 Touhou 6 English assets - provenance, attribution and licences
 ================================================================
 
-The clean TH06 2.0 release packages include a pre-generated `english/` override
-tree and `Aroania.ttf`. These are unofficial fan-translation assets and are not
-endorsed by or affiliated with Team Shanghai Alice / ZUN.
+The clean TH06 2.1 release packages include a pre-generated `english/` override
+tree. These are unofficial fan-translation assets and are not endorsed by or
+affiliated with Team Shanghai Alice / ZUN.
 
 Translation data (CC BY-SA 4.0)
 -------------------------------
@@ -34,19 +34,20 @@ Files covered and changes made for this port:
 When redistributing these generated files, keep this notice and the CC BY-SA
 4.0 licence text with them, and indicate any further modifications.
 
-Aroania font (public domain / free for any use)
-------------------------------------------------
-`Aroania.ttf` is by George Douros (Unicode Fonts for Ancient Scripts), distributed
-via THPatch `nmlgc/script_latin` (https://www.thpatch.net/wiki/File:Aroania_R.otf).
-See `Aroania-LICENSE.txt` in this directory.
+Fonts used for English text
+---------------------------
+The TH06 2.1 port renders English text with the same TH07/TH08-style renderer
+as the other H700 ports: bold 26 px glyphs from the bundled Noto Sans JP Regular
+font (SIL Open Font License 1.1; see `NotoSansJP-OFL.txt`) or, when the user
+supplies it, `msgothic.ttc`. No Aroania font is used or distributed in 2.1.
 
 Port code
 ---------
 The port code is GPL-3.0 (see `GPL-3.0.txt`). The source is GensokyoClub's TH06
 portable branch plus the H700 changes; the matching source archive is
-`th06-2.0-source.tar.gz` in the release folder. The licence of the port code does
+`th06-2.1-source.tar.gz` in the release folder. The licence of the port code does
 not replace the upstream terms of the translation assets above.
 
 No original DAT archives, BGM or MS Gothic are included in the clean package.
-Deleting `th06/english/` and `th06/Aroania.ttf` removes the English override assets
-and restores the Japanese 1.0 behaviour.
+Deleting `th06/english/` removes the English override assets and restores the
+Japanese 1.0 behaviour.
