@@ -1,3 +1,10 @@
+> **H700 handheld port (branch `english`, release 2.0):** see
+> [RELEASE.md](RELEASE.md) for release requirements, install/update, build/test
+> and release/device-transfer steps, [PROGRESS.md](PROGRESS.md) for validation
+> status and history, [BUILDING.md](BUILDING.md) for the exact cross-build and
+> [ENGLISH.md](ENGLISH.md) for the native THPatch translation layer. The
+> upstream portable README follows below.
+
 [![Discord][discord-badge]][discord] <- click here to join discord server.
 
 [discord]: https://discord.gg/VyGwAjrh9a
