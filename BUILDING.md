@@ -39,7 +39,7 @@ diagnostics; build a Debug binary (`-DDEBUG`) when bringing up a renderer or dev
 
 TH06 stores its WAV loop points inside `紅魔郷MD.DAT`, not in `bgm/`: the archive holds
 17 `th06_XX.pos` entries (8 bytes each: `<loopStart sample>.4b <loopEnd sample>.4b`),
-the 17 MIDI files, `musiccmt.txt` and `ver0102.dat`. Port commit `b382b75` makes
+the 17 MIDI files, `musiccmt.txt` and `ver0102.dat`. Port commit `95b094f` makes
 `SoundPlayer::LoadPos` try the PBG3 archive entry first (`FileSystem::OpenPath(path, 0)`),
 fall back to an extracted external `bgm/th06_XX.pos` (`OpenPath(path, 1)`), and only
 fall back to whole-file looping if neither exists. Previously only external files were

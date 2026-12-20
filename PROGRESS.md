@@ -5,9 +5,9 @@
 - **Current release:** 2.0 English in workspace `releases/th06-2.0/`; earlier
   `releases/th06-1.0/` remains the unchanged Japanese 1.0 baseline.
 - **Repository:** branch `english`; annotated tag `v2.0` at code commit
-  `561946e4bce1da43d003d62936e8806488a1f1ab`; `h700-port` tag `v1.0` is the
+  `441d3a4e5e56be3baec986b1200f1dc569c957e9`; `h700-port` tag `v1.0` is the
   frozen Japanese baseline. Source archive `th06-2.0-source.tar.gz` is from
-  `english` at `d9a5b30f0506a1236429f5254029a56c8da44464` (v2.0 + docs/licensing
+  `english` at `7ed462897e356e5c77539feb5693a5bb8fe439c5` (v2.0 + docs/licensing
   + upstream portable PR #542); later branch commits are documentation-only.
 - **Binary:** `th06.aarch64`, 2,107,936 bytes, ELF64 AArch64 PIE, max
   `GLIBC_2.34`, SHA-256 prefix `2940764d7af951ee` (full hash in release README
