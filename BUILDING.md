@@ -8,7 +8,8 @@ The current `english` branch also includes upstream portable fixes from PR #542 
 month display and result-screen completion progress by difficulty). Release 2.1 adds the
 TH07/TH08-style bold 26 px English text renderer (bundled Noto Sans JP, or optional MS Gothic),
 fixes the hiscore/name-entry and replay name overflow crashes, and removes the obsolete Aroania
-font from the packages.
+font from the packages. The 2.1 refresh also fixes translated boss-intro captions (`<tag$TEXT$REF>`
+tags display TEXT; the line-1 boss name is centred under the right-aligned line-0 title).
 
 ## What changed from upstream
 

@@ -4,8 +4,9 @@ H700 handheld port (`english` branch, release 2.1) for Anbernic H700 devices
 (RG35XX H and related 640×480 H700 models). It is a native aarch64 SDL2/OpenGL
 ES port with an optional native Touhou Patch Center English translation layer
 (no thcrap runtime). Release 2.1 fixes the hiscore/name-entry and replay name
-overflow crashes and switches English text to the TH07/TH08-style bold 26 px
-Noto/MS Gothic renderer.
+overflow crashes, switches English text to the TH07/TH08-style bold 26 px
+Noto/MS Gothic renderer, and fixes the translated boss-intro captions so the
+character name is shown centred under the boss title.
 
 ![Touhou 6: the Embodiment of Scarlet Devil running on H700 in English](screenshots/h700-english.jpg)
 
