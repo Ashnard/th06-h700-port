@@ -7,7 +7,7 @@ Current release: **2.1 English (refreshed)** — workspace folder `releases/th06
   fix commit `30de2659f4f18fef3b0401900dd695f4e9f66975`. `h700-port` tag `v1.0`
   is the frozen Japanese 1.0 baseline.
 - Source archive: `th06-2.1-source.tar.gz` from `english` at the release
-  documentation commit following `30de265` (2.1 refresh code plus documentation;
+  documentation commit `49f375a022dfa43f583d9311ae67aba88781aab0` following `30de265` (2.1 refresh code plus documentation;
   no game data, generated `english/` tree or font files).
 - Release binary: `th06.aarch64`, 2,129,888 bytes, ELF64 AArch64 PIE, max
   `GLIBC_2.34`, SHA-256

@@ -11,7 +11,7 @@
   boss-caption fix commit `30de2659f4f18fef3b0401900dd695f4e9f66975`.
   `h700-port` tag `v1.0` is the frozen Japanese baseline. Source archive
   `th06-2.1-source.tar.gz` is from `english` at the release documentation
-  commit following `30de265`.
+  commit `49f375a022dfa43f583d9311ae67aba88781aab0` following `30de265`.
 - **Binary:** `th06.aarch64`, 2,129,888 bytes, ELF64 AArch64 PIE, max
   `GLIBC_2.34`, SHA-256
   `ddec422a0a8a91b9160ff7ca138c92d79252b9dbbae06e8015aa8c68fd4a8d16`.
