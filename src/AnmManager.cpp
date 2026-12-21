@@ -1822,6 +1822,21 @@ static bool DrawEnglishTextIfActive(AnmVm *vm, ZunColor textColor, ZunColor shad
         shadowColor, text, align, horizontalScale, &g_AnmManager->textures[vm->sprite->sourceFileIndex]);
 }
 
+void AnmManager::DrawStringCenteredUnder(AnmVm *vm, ZunColor textColor, ZunColor shadowColor, const char *text,
+                                         const char *reference)
+{
+    // English boss intro name: centre it under the right-aligned title line.
+    if (TextHelper::EnglishTextAvailable() &&
+        TextHelper::RenderEnglishTextToTexture(vm->sprite->startPixelInclusive.x, vm->sprite->startPixelInclusive.y,
+                                               vm->sprite->textureWidth, textColor, shadowColor, text, 2, 1.0f,
+                                               &this->textures[vm->sprite->sourceFileIndex], reference))
+    {
+        vm->flags.isVisible = true;
+        return;
+    }
+    this->DrawStringFormat(vm, textColor, shadowColor, "%s", text);
+}
+
 void AnmManager::DrawDialogueText(AnmVm *vm, ZunColor textColor, ZunColor shadowColor, const char *fmt, ...)
 {
     // Same horizontal compression as the TH07/TH08 ports, so long translated lines fit the

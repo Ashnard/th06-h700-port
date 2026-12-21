@@ -351,9 +351,14 @@ bool TextHelper::EnglishTextAvailable()
 // compression (dialogue uses 0.72), automatic squeeze when a line is wider than the slot,
 // left/centre/right alignment, and the painted glyph box scaled to fit the slot's rows so
 // nothing is clipped vertically. The original TH06 colour gradient is kept.
+//
+// With align == 2 and an alignReference, the text is centred under where the reference
+// line would sit when right-aligned in the same slot (boss intro name under its title,
+// which the Japanese data did by padding the name to the title's width).
 bool TextHelper::RenderEnglishTextToTexture(i32 xPos, i32 yPos, i32 spriteWidth, ZunColor textColor,
                                             ZunColor shadowColor, const char *string, i32 align,
-                                            f32 horizontalScale, TextureData *outTexture)
+                                            f32 horizontalScale, TextureData *outTexture,
+                                            const char *alignReference)
 {
     const i32 slotRows = 16;
     const i32 topPad = 4;
@@ -420,6 +425,28 @@ bool TextHelper::RenderEnglishTextToTexture(i32 xPos, i32 yPos, i32 spriteWidth,
     else if (align == 2)
     {
         offsetPx += (f32)available - finalWidth;
+
+        i32 refWidth = 0;
+        if (alignReference != NULL && alignReference[0] != '\0')
+        {
+            char *refUtf8 = isUTF8Encoded(alignReference) ? NULL : sjis2utf8(alignReference);
+            if (TTF_SizeUTF8(g_EnglishFont, refUtf8 != NULL ? refUtf8 : alignReference, &refWidth, NULL) != 0)
+            {
+                refWidth = 0;
+            }
+            free(refUtf8);
+        }
+        if (refWidth > 0)
+        {
+            // Same width the reference line gets when drawn right-aligned (including squeeze).
+            f32 refFinal = (f32)refWidth * 0.5f + 4.0f;
+            if (refFinal > (f32)available)
+            {
+                refFinal = (f32)available;
+            }
+            const f32 centre = (f32)xPos + (f32)available - refFinal * 0.5f;
+            offsetPx = std::min(centre - finalWidth * 0.5f, (f32)xPos + (f32)available - finalWidth);
+        }
     }
     if (offsetPx < (f32)xPos)
     {

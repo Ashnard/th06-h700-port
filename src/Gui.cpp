@@ -19,6 +19,8 @@
 Gui g_Gui;
 static ChainElem g_GuiCalcChain;
 static ChainElem g_GuiDrawChain;
+// Boss intro title (line 0), used to centre the name on line 1 under it in English mode.
+static char g_IntroTitleText[256];
 
 bool Gui::IsStageFinished() const
 {
@@ -634,9 +636,20 @@ ZunResult GuiImpl::RunMsg()
             args = &this->msg.currentInstr->args;
             g_AnmManager->SetAndExecuteScriptIdx(&this->msg.introLines[args->text.textLine],
                                                  args->text.textLine + 0x704);
-            g_AnmManager->DrawStringFormat(&this->msg.introLines[args->text.textLine],
-                                           this->msg.textColorsA[args->text.textColor],
-                                           this->msg.textColorsB[args->text.textColor], args->text.text);
+            if (args->text.textLine == 0)
+            {
+                // Remember the title so the name on the next line can be centred under it.
+                std::snprintf(g_IntroTitleText, sizeof(g_IntroTitleText), "%s", args->text.text);
+                g_AnmManager->DrawStringFormat(&this->msg.introLines[0], this->msg.textColorsA[args->text.textColor],
+                                               this->msg.textColorsB[args->text.textColor], args->text.text);
+            }
+            else
+            {
+                g_AnmManager->DrawStringCenteredUnder(&this->msg.introLines[args->text.textLine],
+                                                      this->msg.textColorsA[args->text.textColor],
+                                                      this->msg.textColorsB[args->text.textColor], args->text.text,
+                                                      g_IntroTitleText);
+            }
             this->msg.framesElapsedDuringPause = 0;
             break;
         case MSG_OPCODE_STAGERESULTS:

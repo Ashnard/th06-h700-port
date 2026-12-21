@@ -23,11 +23,12 @@ struct TextHelper
     static void RenderTextToTexture(i32 xPos, i32 yPos, i32 spriteWidth, i32 spriteHeight, i32 fontHeight,
                                     i32 fontWidth, ZunColor textColor, ZunColor shadowColor, const char *string,
                                     TextureData *outTexture);
-    // English mode only: TH08-style text (align 0 = left, 1 = centre, 2 = right).
+    // English mode only: TH08-style text (align 0 = left, 1 = centre, 2 = right). With align 2 and
+    // alignReference, the text is centred under the right-aligned reference line instead.
     static bool EnglishTextAvailable();
     static bool RenderEnglishTextToTexture(i32 xPos, i32 yPos, i32 spriteWidth, ZunColor textColor,
                                            ZunColor shadowColor, const char *string, i32 align, f32 horizontalScale,
-                                           TextureData *outTexture);
+                                           TextureData *outTexture, const char *alignReference = NULL);
 
     TextHelper();
     ~TextHelper();

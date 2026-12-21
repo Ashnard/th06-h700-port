@@ -66,11 +66,14 @@ def _tag_text(match):
     inner = match.group(0)[1:-1]
     if "$" not in inner:
         return ""
-    tail = inner.rsplit("$", 1)[1]
+    fields = inner.split("$")
     # Ending color tags look like <c$Reimu:$12345678>; the text follows the tag.
-    if re.fullmatch(r"[0-9a-fA-F]{8}\"?", tail):
+    if re.fullmatch(r"[0-9a-fA-F]{8}\"?", fields[-1]):
         return ""
-    return tail
+    # thcrap tags are <tag$TEXT> or <tag$TEXT$REF>: TEXT is what is displayed and
+    # REF is only a width reference (e.g. the boss name <c$Rumia$Youkai of the Dusk>
+    # is centred under the title).  Taking the last field showed the title twice.
+    return fields[1]
 
 
 def clean_text(text):
