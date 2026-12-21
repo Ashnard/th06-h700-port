@@ -64,6 +64,13 @@ generated files. See "Credits and licensing" below.
   uses the same renderer through `DrawVmTextFmt`, `DrawStringFormat` and
   `DrawStringFormat2`. Removing `english/` restores the original 15 px Japanese text
   path. The renderer copies the full painted glyph box so descenders are not clipped.
+- **Boss-intro captions (2.1 refresh):** thcrap `<tag$TEXT$REF>` tags are parsed as
+  TEXT, with REF used only as a layout width. For example
+  `<c$Rumia$Youkai of the Dusk>` displays `Rumia` under the title `Youkai of the
+  Dusk` instead of repeating the title; `msg1.dat`..`msg7.dat` were regenerated.
+  `AnmManager::DrawStringCenteredUnder` and the `alignReference` path in
+  `TextHelper::RenderEnglishTextToTexture` centre the line-1 boss name beneath the
+  right-aligned line-0 title, matching the original layout.
 - **Endings (`end*.end`) are not generated yet.** They use a different line/`@` format
   and the TH06 ending diff; this is the next piece.
 - The dialogue line-1 updates are now translated through the box grouping; the only
@@ -72,8 +79,9 @@ generated files. See "Credits and licensing" below.
 - The character-select title/name still overlap: the Japanese fixed positions are too
   tight for the English title. The title-screen ring/subtitle layout also needs work.
 - The port's text drawing converts CP932 to UTF-8, so generated lines are encoded as
-  CP932. THPatch tags (`<c$...$...>`) are reduced to their display text; a few
-  non-CP932 characters are transliterated.
+  CP932. THPatch tags are reduced to their display text; for `<tag$TEXT$REF>` the
+  TEXT field is displayed and REF is used only as a width reference. A few non-CP932
+  characters are transliterated.
 
 `th06_english.py` needs Pillow to generate the alpha masks; without it the tree is still
 usable but the original Japanese masks will clip the English images.

@@ -2,23 +2,27 @@
 
 ## Current status
 
-- **Current release:** 2.1 English in workspace `releases/th06-2.1/`; earlier
-  `releases/th06-2.0/` and `releases/th06-1.0/` remain unchanged.
+- **Current release:** 2.1 English (refreshed) in workspace
+  `releases/th06-2.1/`; earlier `releases/th06-2.0/` and `releases/th06-1.0/`
+  remain unchanged.
 - **Repository:** branch `english`; annotated tag `v2.1`
-  (`91aaa1aee9377a8bf968d165707f9e2bb740af67`, code commit
-  `2df0cc6ab6442571edccd82b9612ff4ec5cdd663`); `h700-port` tag `v1.0` is the
-  frozen Japanese baseline. Source archive `th06-2.1-source.tar.gz` is from
-  `english` at release documentation commit
-  `ad4efa60583916c60897d27f000f69cbea0b620c` following tag `v2.1`.
-- **Binary:** `th06.aarch64`, 2,108,840 bytes, ELF64 AArch64 PIE, max
+  (`91aaa1aee9377a8bf968d165707f9e2bb740af67`, original code commit
+  `2df0cc6ab6442571edccd82b9612ff4ec5cdd663`); the 2.1 refresh adds
+  boss-caption fix commit `30de2659f4f18fef3b0401900dd695f4e9f66975`.
+  `h700-port` tag `v1.0` is the frozen Japanese baseline. Source archive
+  `th06-2.1-source.tar.gz` is from `english` at the release documentation
+  commit `49f375a022dfa43f583d9311ae67aba88781aab0` following `30de265`.
+- **Binary:** `th06.aarch64`, 2,129,888 bytes, ELF64 AArch64 PIE, max
   `GLIBC_2.34`, SHA-256
-  `e1d03072c7ab580d4d989aaf13daec61593605d9562201673de8e51b3db7f510`.
-  Both 2.1 packages carry the same binary and the same 54-file `english/` tree.
+  `ddec422a0a8a91b9160ff7ca138c92d79252b9dbbae06e8015aa8c68fd4a8d16`.
+  Both refreshed 2.1 packages carry the same binary and the same 54-file
+  `english/` tree (with regenerated `msg1.dat`..`msg7.dat`).
 - **Validation:** 1.0 Japanese baseline was hardware-validated; the 2.0 English
-  release was rebuilt with the upstream PR #542 fixes and packaged in clean
-  NextUI/muOS packages. The 2.1 H700 binary (font renderer plus hiscore/replay
-  name overflow fixes) was tested and confirmed working by the maintainer. The
-  muOS/Knulli 2.1 package is not device-validated in this workspace.
+  release was rebuilt with the upstream PR #542 fixes. The refreshed 2.1 H700
+  binary (translated boss-intro caption fix on top of the font renderer and
+  hiscore/replay name overflow fixes) was tested on device and confirmed
+  working by the maintainer. The muOS/Knulli 2.1 package is not device-validated
+  in this workspace.
 
 ## Implemented features (2.1, 2.0 and retained 1.0 work)
 
@@ -30,6 +34,11 @@
   `msg1.dat`..`msg7.dat`, menus/UI images, endings format not yet generated,
   `spells.dat` with 64 enemy spell names). Removing `english/` restores
   Japanese behavior.
+- 2.1 boss-intro caption fix: thcrap `<tag$TEXT$REF>` tags now display TEXT
+  (the character name) with REF used only for layout; `msg1.dat`..`msg7.dat`
+  were regenerated. `AnmManager::DrawStringCenteredUnder` and
+  `TextHelper::RenderEnglishTextToTexture` centre the line-1 boss name under
+  the right-aligned line-0 title using the reference width.
 - 2.1 English text renderer: same TH07/TH08-style bold 26 px MS Gothic/Noto
   Sans JP renderer as the other H700 ports, with full outline, auto-fit,
   alignment, 0.72x horizontal dialogue compression and a full glyph-box copy
@@ -56,7 +65,7 @@
 |---|---|---|
 | `th06-1.0` | Japanese baseline; hardware-validated | Release folder remains unchanged. |
 | `th06-2.0` | Superseded English release | Native THPatch English translation, alpha masks, 64 spell names, Aroania/Noto, upstream PR #542 fixes; clean NextUI/muOS packages; muOS/Knulli not device-validated. Folder remains unchanged. |
-| `th06-2.1` | Current English release; H700 binary tested working | Adds the TH07/TH08-style bold 26 px MS Gothic/Noto English renderer (Aroania removed) and fixes hiscore/name-entry and replay name overflow crashes. Maintainer confirmed the H700 binary works; muOS/Knulli not device-validated. |
+| `th06-2.1` | Current English release (refreshed); H700 binary tested working | Adds the TH07/TH08-style bold 26 px MS Gothic/Noto English renderer (Aroania removed), hiscore/name-entry and replay name overflow fixes, and the boss-intro caption fix (character name centred under the boss title; regenerated `msg1`..`msg7`). Maintainer confirmed the refreshed H700 binary works on device; muOS/Knulli not device-validated. |
 
 ## Known limitations / backlog
 
